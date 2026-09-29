@@ -1,7 +1,7 @@
 {
   "name": "dsh-catppuccin",
-  "version": "0.2.5",
-  "description": "🐱 Soothing pastel theme for DeepSeek Harness: the four Catppuccin flavors (Latte, Frappé, Macchiato, Mocha) registered into the built-in theme runtime",
+  "version": "0.3.0",
+  "description": "🐱 Soothing pastel theme for DeepSeek Harness: the four Catppuccin flavors (Latte, Frappé, Macchiato, Mocha) registered into the built-in theme runtime, plus a global font layer (JetBrains Maple Mono, falling back to Maple Mono)",
   "license": "MIT",
   "author": "zhijun-dai",
   "repository": {
@@ -16,6 +16,10 @@
     "theme",
     "catppuccin",
     "skin",
+    "font",
+    "font-family",
+    "jetbrains-maple-mono",
+    "maple-mono",
     "web-ui"
   ],
   "type": "module",
@@ -31,7 +35,8 @@
     "lib/client.js",
     "lib/tui-themes.js",
     "cordis.patch.yml",
-    "themes"
+    "themes",
+    "tools"
   ],
   "dsh": {
     "bundle": {
@@ -52,6 +57,8 @@
     "react": "^18.2.0"
   },
   "scripts": {
-    "generate": "node scripts/gen-themes.mjs"
+    "generate": "node scripts/gen-themes.mjs",
+    "verify": "node tools/verify.mjs",
+    "verify:gui": "node tools/verify-gui.mjs"
   }
 }

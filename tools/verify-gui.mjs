@@ -1,0 +1,270 @@
+/**
+ * dsh-catppuccin — real-GUI verifier for the global-font feature.
+ *
+ * Drives the running dsh Web GUI in headless Edge over the DevTools protocol
+ * (mints the loopback session cookie from this machine's credential record, the
+ * same cookie the user's browser holds) and checks the feature where it
+ * actually has to work:
+ *
+ *   - the resident stylesheet and the html gate are live on the real page;
+ *   - getComputedStyle on real UI nodes (body, a button, an input, code)
+ *     resolves to the JetBrains Maple Mono stack;
+ *   - the family really is installed on this machine (canvas metrics vs the
+ *     generic baselines), so the page is not silently rendering a fallback;
+ *   - the Settings → General row exists, and its switch turns the whole layer
+ *     off and back on (computed font follows);
+ *   - a screenshot is written for the record.
+ *
+ * Usage: node tools/verify-gui.mjs [--url http://127.0.0.1:19387] [--out shot.png] [--keep-open]
+ */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { createHash, createHmac } from 'node:crypto'
+import { spawn } from 'node:child_process'
+import { dirname, join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const argv = process.argv.slice(2)
+const flag = (name, fallback) => {
+  const at = argv.indexOf(`--${name}`)
+  return at === -1 ? fallback : argv[at + 1] ?? true
+}
+const url = new URL(String(flag('url', 'http://127.0.0.1:19387')))
+const output = String(flag('out', join(here, 'gui-font.png')))
+const keepOpen = argv.includes('--keep-open')
+const port = Number(flag('port', 9334))
+
+/** First existing Chromium-based browser, or null. */
+function findBrowser() {
+  const candidates = [
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+  ]
+  for (const candidate of candidates) if (existsSync(candidate)) return candidate
+  return null
+}
+
+/** This machine's dsh home, as the running server sees it. */
+function dshHome() {
+  return process.env.DSH_HOME ?? join(process.env.USERPROFILE ?? process.env.HOME ?? '.', '.dsh')
+}
+
+/** Mint the loopback browser-session cookie the web server's auth guard accepts. */
+async function sessionCookie() {
+  const home = dshHome()
+  const credentials = join(home, '.credentials.yaml')
+  if (!existsSync(credentials)) throw new Error(`no credential record at ${credentials}; open the GUI once from a browser instead`)
+  const yamlUrl = [
+    join(home, 'profiles', 'node_modules', 'js-yaml', 'index.js'),
+    join(home, 'profiles', 'web', 'node_modules', 'js-yaml', 'index.js'),
+    join(home, 'profiles', 'desktop', 'node_modules', 'js-yaml', 'index.js'),
+  ].find((candidate) => existsSync(candidate))
+  if (yamlUrl === undefined) throw new Error('js-yaml not found under the dsh profile store')
+  const yaml = (await import(pathToFileURL(yamlUrl).href)).default
+  const doc = yaml.load(readFileSync(credentials, 'utf8'))
+  const secret = doc?.records?.['client-connection/browser-session']?.payload?.secret
+  if (typeof secret !== 'string') throw new Error('no browser-session secret in the credential record')
+  const decode = (value) => Buffer.from(value.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - (value.length % 4)) % 4), 'base64')
+  const encode = (value) => Buffer.from(value).toString('base64').replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/u, '')
+  const authority = url.host
+  const now = Date.now()
+  const body = encode(Buffer.from(JSON.stringify({ version: 1, authority, issuedAt: now, expiresAt: now + 3_600_000 }), 'utf8'))
+  const name = 'dsh-auth-' + encode(createHash('sha256').update(authority).digest())
+  const value = `v1.${body}.${encode(createHmac('sha256', decode(secret)).update(body).digest())}`
+  return { name, value }
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const failures = []
+const report = (label, ok, detail = '') => {
+  if (!ok) failures.push(label)
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}${detail === '' ? '' : ` — ${detail}`}`)
+}
+/** Informational line: a machine fact, not a pass/fail of the plugin. */
+const info = (label, detail = '') => console.log(`note ${label}${detail === '' ? '' : ` — ${detail}`}`)
+
+const browser = findBrowser()
+if (browser === null) throw new Error('no Chromium-based browser found')
+const profileDir = join(process.env.TEMP ?? '/tmp', `dsh-font-check-${process.pid}`)
+const child = spawn(browser, [
+  '--headless=new', '--disable-gpu', '--no-first-run', '--hide-scrollbars',
+  `--remote-debugging-port=${port}`, `--user-data-dir=${profileDir}`, '--window-size=1400,1100', 'about:blank',
+], { stdio: 'ignore' })
+
+/** Wait for the page target this browser exposes. */
+async function pageTarget() {
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    try {
+      const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()
+      const page = list.find((target) => target.type === 'page' && target.webSocketDebuggerUrl !== undefined)
+      if (page !== undefined) return page
+    } catch {
+      // not listening yet
+    }
+    await sleep(250)
+  }
+  throw new Error('the browser exposed no page target')
+}
+
+const target = await pageTarget()
+const socket = new WebSocket(target.webSocketDebuggerUrl)
+await new Promise((resolve, reject) => {
+  socket.addEventListener('open', resolve, { once: true })
+  socket.addEventListener('error', reject, { once: true })
+})
+let nextId = 1
+const pending = new Map()
+socket.addEventListener('message', (event) => {
+  const message = JSON.parse(event.data)
+  const entry = pending.get(message.id)
+  if (entry === undefined) return
+  pending.delete(message.id)
+  if (message.error !== undefined) entry.reject(new Error(JSON.stringify(message.error)))
+  else entry.resolve(message.result)
+})
+const send = (method, params = {}) => new Promise((resolve, reject) => {
+  const id = nextId++
+  pending.set(id, { resolve, reject })
+  socket.send(JSON.stringify({ id, method, params }))
+})
+const evaluate = async (expression) => {
+  const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
+  if (result.exceptionDetails !== undefined) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text)
+  return result.result.value
+}
+
+/** Measure the live page's font resolution. */
+const probeExpression = `(() => {
+  const probeTags = ['body', 'button', 'input', 'textarea', 'code', 'pre', 'h1', 'kbd', 'span'];
+  const computed = {};
+  const scratch = document.createElement('div');
+  scratch.setAttribute('data-dsh-verify-probe', '');
+  scratch.style.position = 'fixed';
+  scratch.style.opacity = '0';
+  scratch.style.pointerEvents = 'none';
+  document.body.appendChild(scratch);
+  for (const tag of probeTags) {
+    const node = tag === 'body' ? document.body : scratch.appendChild(document.createElement(tag));
+    computed[tag] = getComputedStyle(node).fontFamily;
+  }
+  scratch.remove();
+
+  const context = document.createElement('canvas').getContext('2d');
+  const sample = 'mmmwwwiiiWWW0123中文字形';
+  const widthOf = (font) => { context.font = font; return context.measureText(sample).width; };
+  const baselines = ['monospace', 'serif', 'sans-serif'].map((generic) => widthOf('72px ' + generic));
+  const families = ['JetBrains Maple Mono', 'Maple Mono', 'Maple Mono NF', 'Maple Mono Normal NF CN'];
+  const installed = {};
+  for (const family of families) {
+    const width = widthOf('72px "' + family + '", monospace');
+    installed[family] = baselines.every((baseline) => Math.abs(width - baseline) > 0.5);
+  }
+  return {
+    gate: document.documentElement.dataset.dshFont ?? null,
+    styleTag: document.getElementById('dsh-catppuccin-font') !== null,
+    styleRules: (document.getElementById('dsh-catppuccin-font')?.textContent ?? '').length,
+    computed,
+    installed,
+    baselines,
+  };
+})()`
+
+try {
+  const cookie = await sessionCookie()
+  await send('Network.enable')
+  await send('Page.enable')
+  await send('Network.setCookie', { name: cookie.name, value: cookie.value, domain: url.hostname, path: '/' })
+  await send('Page.navigate', { url: url.href })
+
+  let probe = null
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    await sleep(500)
+    try {
+      probe = await evaluate(probeExpression)
+    } catch {
+      continue
+    }
+    if (probe !== null && probe.styleTag) break
+  }
+
+  report('the GUI opened', (await evaluate('document.title')) !== '', await evaluate('document.title'))
+  report('the plugin stylesheet is live in the page', probe !== null && probe.styleTag, `rules=${probe === null ? 0 : probe.styleRules}`)
+  report('the html gate is on by default', probe !== null && probe.gate === 'on', String(probe === null ? null : probe.gate))
+  const stack = probe === null ? '' : String(probe.computed.body)
+  report('body computes to the requested stack', stack.startsWith('"JetBrains Maple Mono", "Maple Mono"'), stack.slice(0, 120))
+  for (const tag of ['body', 'button', 'input', 'textarea', 'code', 'pre', 'h1', 'kbd', 'span']) {
+    const value = probe === null ? '' : String(probe.computed[tag])
+    report(`<${tag}> follows the stack`, value.startsWith('"JetBrains Maple Mono"'), value.slice(0, 90))
+  }
+  report('JetBrains Maple Mono resolves to an installed face (not a fallback)', probe !== null && probe.installed['JetBrains Maple Mono'] === true, probe === null ? '' : `probed=${JSON.stringify(probe.installed)} baselines=${JSON.stringify(probe.baselines)}`)
+  const mapleAliases = ['Maple Mono', 'Maple Mono NF', 'Maple Mono Normal NF CN']
+  const installedAliases = probe === null ? [] : mapleAliases.filter((family) => probe.installed[family] === true)
+  report('at least one Maple Mono build is installed as the fallback', installedAliases.length > 0, `installed=${JSON.stringify(installedAliases)}`)
+  info(`the typed fallback name "Maple Mono" is ${probe !== null && probe.installed['Maple Mono'] === true ? 'registered' : 'not a registered family name on this machine'}`, `registered Maple builds=${JSON.stringify(installedAliases)} — the row shows the same per-name status, and the stack tail keeps the chain working`)
+
+  // Settings → General row: find the switch by its stable aria-label.
+  const openSettings = await evaluate(`(() => {
+    const candidates = [...document.querySelectorAll('button, [role="button"], a, [tabindex]')];
+    const hit = candidates.find((el) => /设置|Settings/.test(el.getAttribute('aria-label') ?? '') || el.textContent.trim() === '设置' || el.textContent.trim() === 'Settings');
+    if (hit === undefined) return 'not-found';
+    hit.click();
+    return 'clicked';
+  })()`)
+  await sleep(2500)
+
+  const findSwitch = `(() => {
+    const hit = [...document.querySelectorAll('[role="switch"]')].find((el) => el.getAttribute('aria-label') === '启用全局字体');
+    if (hit === undefined) return null;
+    hit.scrollIntoView({ block: 'center' });
+    const block = hit.parentElement?.parentElement ?? hit;
+    return {
+      checked: hit.getAttribute('aria-checked'),
+      text: block.textContent ?? '',
+      hint: (block.textContent ?? '').includes('回退链实际命中'),
+      alias: (block.textContent ?? '').includes('Maple Mono Normal NF CN')
+    };
+  })()`
+  let switchState = await evaluate(findSwitch)
+  if (switchState === null) {
+    // the settings surface may open on another section — try the General nav row
+    await evaluate(`(() => {
+      const hit = [...document.querySelectorAll('button, [role="button"], a, li, [tabindex]')].find((el) => ['通用', 'General'].includes(el.textContent.trim()));
+      if (hit !== undefined) hit.click();
+      return hit !== undefined;
+    })()`)
+    await sleep(2000)
+    switchState = await evaluate(findSwitch)
+  }
+  report('the Settings row exposes the global-font switch', switchState !== null, `settings trigger=${openSettings} state=${JSON.stringify(switchState)}`)
+  report('the row reports the layer as on', switchState !== null && switchState.checked === 'true')
+  const rowText = switchState === null ? '' : String(switchState.text)
+  report('the row renders the requested families', rowText.includes('JetBrains Maple Mono') && rowText.includes('Maple Mono'))
+  report('the row names the family the fallback chain actually hits', switchState !== null && switchState.hint === true && switchState.alias === true, rowText.slice(-200))
+
+  if (switchState !== null) {
+    await evaluate(`(() => { [...document.querySelectorAll('[role="switch"]')].find((el) => el.getAttribute('aria-label') === '启用全局字体').click(); return true; })()`)
+    await sleep(900)
+    const off = await evaluate(`(() => ({ gate: document.documentElement.dataset.dshFont ?? null, body: getComputedStyle(document.body).fontFamily }))()`)
+    report('the switch turns the layer off', off.gate === null && !String(off.body).startsWith('"JetBrains Maple Mono"'), JSON.stringify(off).slice(0, 160))
+    await evaluate(`(() => { [...document.querySelectorAll('[role="switch"]')].find((el) => el.getAttribute('aria-label') === '启用全局字体').click(); return true; })()`)
+    await sleep(900)
+    const on = await evaluate(`(() => ({ gate: document.documentElement.dataset.dshFont ?? null, body: getComputedStyle(document.body).fontFamily }))()`)
+    report('the switch turns the layer back on', on.gate === 'on' && String(on.body).startsWith('"JetBrains Maple Mono"'), JSON.stringify(on).slice(0, 160))
+  }
+
+  const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true })
+  writeFileSync(output, Buffer.from(shot.data, 'base64'))
+  console.log(`screenshot: ${output}`)
+} finally {
+  if (!keepOpen) {
+    socket.close()
+    child.kill()
+  }
+}
+
+console.log(failures.length === 0 ? '\nGUI verified: the global font is live and its Settings row toggles it' : `\n${failures.length} check(s) failed`)
+process.exitCode = failures.length === 0 ? 0 : 1

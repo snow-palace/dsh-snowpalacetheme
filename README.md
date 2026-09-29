@@ -28,6 +28,7 @@
 - [Previews](#previews)
 - [Install](#install)
 - [Usage](#usage)
+- [Global font](#global-font)
 - [FAQ](#faq)
 - [How it works](#how-it-works)
 - [💝 Thanks to](#-thanks-to)
@@ -69,6 +70,10 @@ is saved automatically and restored on restart, and switching back to
   built-in light/dark choice you had before, not a forced "system".
 - 🗄️ **Durable state** — flavor choice survives DSH Desktop's random
   per-launch port where browser localStorage starts empty.
+- 🔤 **Global font** — one editable family stack for every piece of text in
+  the UI, chrome and code alike (`JetBrains Maple Mono`, falling back to
+  `Maple Mono`), with a local-installation probe and a live preview. See
+  [Global font](#global-font).
 - ⚙️ **Zero intrusion** — switching to **Default** restores the built-in
   appearance pixel-identical; uninstall leaves nothing behind.
 
@@ -144,6 +149,52 @@ Open the web UI, go to **Settings → General**, and pick one of the four
 Catppuccin flavors (or **Default** to follow the built-in appearance).
 Choice is saved per browser and restored at boot.
 
+## Global font
+
+The same Settings → General row carries a **Global font** block: it puts one
+editable family stack on every piece of text in the UI — chrome, menus,
+markdown and code as well — instead of the shipped mix of system sans, the
+code stack and the brand face.
+
+| Field | Default | Notes |
+| --- | --- | --- |
+| Primary | `JetBrains Maple Mono` | The merged JetBrains Mono + Maple Mono build. It carries CJK, so a single stack serves both UI text and code — no separate code font. |
+| Fallback | `Maple Mono` | Used when the primary is missing or lacks a glyph. |
+| Built-in tail | `Maple Mono NF`, `Maple Mono Normal NF CN`, `ui-monospace`, `SFMono-Regular`, `Consolas`, `PingFang SC`, `Microsoft YaHei`, `monospace` | The names a Maple Mono install actually registers (the Windows package family is `Maple Mono Normal NF CN`, so the bare `Maple Mono` is not registered everywhere), then the platform chain. |
+
+Both family fields are editable and applied on every keystroke; **Restore
+defaults** puts the two names above back. The block also shows:
+
+- **Local check** — a per-name installation badge. A browser can only tell
+  you what this machine really resolves, so the probe measures the family
+  against the three generic baselines with canvas metrics; when the typed
+  fallback is not a registered name but an alias in the tail is, the row
+  names the family the chain actually hits.
+- **Preview** — sample text drawn in the resulting stack.
+- **Font stack** — the exact generated `font-family` value.
+
+How it is applied — two layers, both gated on one
+`html[data-dsh-font="on"]` attribute, so the switch is a single flip with no
+stylesheet churn:
+
+1. **token layer** — the shell's own family variables (`--dsw-font-family`,
+   `--dsw-font-family-brand`, `--ds-font-family-code`, plus `--dsw-font` and
+   `--dsw-font-mono` for the document previews) are overridden with
+   `!important`, which reaches everything the shell builds from a `font:`
+   shorthand — including the theme presenter's inline token writes;
+2. **enforcement layer** — every element gets `font-family: … !important`,
+   which catches the components that hard-code a family or set one inline.
+
+SVG, canvas, images, video, iframes and pdf.js's text layer keep their own
+fonts: they draw geometry rather than typography, and the PDF text layer has
+to keep the document's own metrics for its selection boxes to stay aligned
+with the canvas underneath.
+
+The font must be installed on the machine — a browser never ships glyphs and
+nothing is bundled or downloaded. Turning the switch off restores the
+built-in stack exactly; the choice is persisted like the flavor (localStorage
+plus the `$DSH_HOME` state file).
+
 ## FAQ
 
 **Q: I installed the plugin but don't see the themes in Settings.**
@@ -175,6 +226,22 @@ syntax palette and the leaked `--dsw-static-deepseek-*` static colors),
 writes the per-flavor token tables to `themes/`, and embeds them into the
 browser bundle `lib/client.js`. The dsh-TUI themes come from
 `scripts/gen-tui-themes.mjs`.
+
+The global font layer needs no generation step: it is hand-written in
+`lib/client.tpl.js` (`buildFontCss` / `buildFontStack`) and flows into the
+bundle with the rest of the template. Two verifiers guard the result:
+
+```sh
+node tools/verify.mjs      # offline: runs the generated bundle in a fake DOM
+node tools/verify-gui.mjs  # real GUI: headless Edge + the live session cookie
+```
+
+`tools/verify.mjs` executes the generated client bundle against a fake DOM and
+cordis context — boot, the two CSS layers, the inject face, persistence,
+host-state hydration, the row's component tree and the host route round-trip.
+`tools/verify-gui.mjs` drives the running GUI, reads the computed font of real
+UI nodes, checks the installed face with canvas metrics, and toggles the
+Settings row switch. Neither touches npm.
 
 ## 💝 Thanks to
 

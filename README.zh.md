@@ -28,6 +28,7 @@
 - [预览](#预览)
 - [安装](#安装)
 - [使用](#使用)
+- [全局字体](#全局字体)
 - [常见问题](#常见问题)
 - [工作原理](#工作原理)
 - [💝 致谢](#-致谢)
@@ -61,6 +62,9 @@
   关闭时还原你原本的浅色 / 深色偏好，而不是强制"跟随系统"。
 - 🗄️ **双层持久化**——DSH Desktop 每次启动换随机端口、localStorage 清空，
   选择依然从 `$DSH_HOME` 恢复。
+- 🔤 **全局字体**——界面里所有文字（含菜单与代码）统一走一条可编辑的字体栈
+  （`JetBrains Maple Mono`，回退 `Maple Mono`），带本机安装检测与实时预览，
+  见 [全局字体](#全局字体)。
 - ⚙️ **零侵入**——切回**默认**逐像素还原，不留任何注入样式。
 
 ## 预览
@@ -133,6 +137,46 @@ dsh web
 打开 Web UI，进入 **设置 → 常规**，选择四个 Catppuccin 风味之一
 （选「默认」恢复内置外观）。选择按浏览器保存，启动时自动恢复。
 
+## 全局字体
+
+同一行里还有一块 **全局字体**：把界面上所有文字——外壳、菜单、Markdown，
+以及代码——统一到一条可编辑的字体栈，替换掉 DSH 原本混用的系统无衬线、
+代码字体和品牌字体。
+
+| 字段 | 默认值 | 说明 |
+| --- | --- | --- |
+| 主字体 | `JetBrains Maple Mono` | JetBrains Mono 与 Maple Mono 的合并版，自带中文，所以界面和代码共用一个字体栈，不需要单独的代码字体。 |
+| 回退字体 | `Maple Mono` | 主字体缺失或缺字形时使用。 |
+| 内置回退链 | `Maple Mono NF`、`Maple Mono Normal NF CN`、`ui-monospace`、`SFMono-Regular`、`Consolas`、`PingFang SC`、`Microsoft YaHei`、`monospace` | Maple Mono 安装包实际注册的族名（Windows 包注册的是 `Maple Mono Normal NF CN`，所以裸名 `Maple Mono` 不是每台机器都有），之后是平台等宽链。 |
+
+两个字体名都可编辑，输入即时生效；**恢复默认字体** 把上面两个名字写回去。
+这一块还给出：
+
+- **本机检测**——按名字给出安装徽标。浏览器只能告诉你这台机器真正解析到了什么，
+  所以检测用 canvas 度量与三个通用基线对比；当手填的回退名在本机未注册、
+  但回退链里的别名命中时，会直接把命中的族名写在下面。
+- **字体预览**——用生成的字体栈渲染的示例文字。
+- **字体栈**——最终生成的完整 `font-family` 值。
+
+生效方式分两层，都用同一个 `html[data-dsh-font="on"]` 属性开关控制，
+所以开关只是一次属性翻转，不重写样式表：
+
+1. **token 层**——覆盖外壳自己的字体变量（`--dsw-font-family`、
+   `--dsw-font-family-brand`、`--ds-font-family-code`，以及文档预览用的
+   `--dsw-font` 和 `--dsw-font-mono`），并带 `!important`，
+   这样外壳用 `font:` 简写拼出来的一切（包括主题器写在 body 内联样式上的 token）
+   都会跟随；
+2. **强制层**——给每个元素加 `font-family: … !important`，
+   兜住那些写死字体族或内联设置字体的组件。
+
+SVG、canvas、图片、视频、iframe 和 pdf.js 的文字层保持自己的字体：
+它们画的是图形而不是文字，而 PDF 文字层必须保留文档自身的度量，
+否则选择框会和下面的画布错位。
+
+字体必须装在电脑上——浏览器不会自带字形，插件也不打包、不下载任何字体文件。
+关掉开关会逐像素还原内置字体栈；字体选择与主题一样双层持久化
+（localStorage + `$DSH_HOME` 状态文件）。
+
 ## 常见问题
 
 **Q：装完在设置里看不到 Catppuccin 行？**
@@ -160,6 +204,20 @@ dsh web
 `--dsw-static-deepseek-*` 静态色），写出 `themes/` 下的逐风味 token 表，
 并内嵌进浏览器端 bundle `lib/client.js`。dsh-TUI 主题由
 `scripts/gen-tui-themes.mjs` 生成。
+
+全局字体这一层不需要生成步骤：它手写在 `lib/client.tpl.js` 里
+（`buildFontCss` / `buildFontStack`），随模板一起进入 bundle。
+两个校验脚本守着结果：
+
+```sh
+node tools/verify.mjs      # 离线：在假 DOM 里真实执行生成的 bundle
+node tools/verify-gui.mjs  # 真机：无头 Edge + 本机会话 cookie
+```
+
+`tools/verify.mjs` 在假 DOM 与假 cordis 上下文里跑生成的客户端 bundle——
+启动、两层 CSS、注入面、持久化、宿主状态水合、设置行的组件树、宿主路由往返；
+`tools/verify-gui.mjs` 驱动正在运行的 GUI，读取真实 UI 节点的计算字体、
+用 canvas 度量确认真装了字形，并点掉再点开设置行里的开关。两者都不联网。
 
 ## 💝 致谢
 
