@@ -177,8 +177,9 @@ defaults** puts the two names above back. The block also shows:
 - **Local check** — a per-name installation badge. A browser can only tell
   you what this machine really resolves, so the probe measures the family
   against the three generic baselines with canvas metrics; when the typed
-  fallback is not a registered name but an alias in the tail is, the row
-  names the family the chain actually hits.
+  fallback is not a registered name but an alias in the tail is, the badge says
+  the chain covers it instead of calling it missing, and the row names the
+  family the chain actually hits.
 - **Preview** — sample text drawn in the resulting stack.
 - **Font stack** — the exact generated `font-family` value.
 

@@ -603,7 +603,7 @@ report('row renders the requested families', texts.includes('JetBrains Maple Mon
 report('row renders the font stack line', texts.includes('字体栈'))
 report('row renders the live preview sample', texts.includes('中文字形'))
 report('row reports the installed primary', texts.includes('✓ JetBrains Maple Mono · 已安装'))
-report('row reports the missing bare fallback name', texts.includes('✕ Maple Mono · 未检测到'))
+report('row reports the missing bare fallback name without alarming', texts.includes('✕ Maple Mono · 未安装（回退链已覆盖）') && !texts.includes('✕ Maple Mono · 未检测到'))
 report('row names the family the fallback chain actually hits', texts.includes('回退链实际命中') && texts.includes('Maple Mono Normal NF CN'))
 report('row renders a switch that is on', tree.nodes.some((node) => node.props.role === 'switch' && node.props['aria-checked'] === true))
 report('row renders both editable family inputs', tree.nodes.filter((node) => node.type === 'input' && node.props.type === 'text').length === 2)
@@ -622,9 +622,9 @@ const { zh: zhDict, en: enDict } = env.localeRegistrations[0].dictionaries
 const zhKeys = Object.keys(zhDict).sort()
 const enKeys = Object.keys(enDict).sort()
 report('zh/en key sets match', JSON.stringify(zhKeys) === JSON.stringify(enKeys), `zh=${zhKeys.length} en=${enKeys.length}`)
-const fontKeys = ['skin.fontTitle', 'skin.fontDesc', 'skin.fontEnable', 'skin.fontPrimary', 'skin.fontFallback', 'skin.fontDetect', 'skin.fontInstalled', 'skin.fontMissing', 'skin.fontChainHit', 'skin.fontPreview', 'skin.fontStack', 'skin.fontReset']
+const fontKeys = ['skin.fontTitle', 'skin.fontDesc', 'skin.fontEnable', 'skin.fontPrimary', 'skin.fontFallback', 'skin.fontDetect', 'skin.fontInstalled', 'skin.fontMissing', 'skin.fontFallbackCovered', 'skin.fontChainHit', 'skin.fontPreview', 'skin.fontStack', 'skin.fontReset']
 report('every font string is translated in both languages', fontKeys.every((key) => Object.hasOwn(zhDict, key) && Object.hasOwn(enDict, key)))
-report('the dictionaries carry only skin + font strings', zhKeys.length === 18 && zhKeys.every((key) => key.startsWith('skin.') && !key.startsWith('skin.glass') && !key.startsWith('skin.glow') && !key.startsWith('skin.update') && key !== 'skin.checkUpdate'), zhKeys.join(','))
+report('the dictionaries carry only skin + font strings', zhKeys.length === 19 && zhKeys.every((key) => key.startsWith('skin.') && !key.startsWith('skin.glass') && !key.startsWith('skin.glow') && !key.startsWith('skin.update') && key !== 'skin.checkUpdate'), zhKeys.join(','))
 
 console.log('\n— teardown')
 for (const dispose of env.effects) if (typeof dispose === 'function') dispose()
