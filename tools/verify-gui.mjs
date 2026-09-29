@@ -206,6 +206,51 @@ try {
   report('at least one Maple Mono build is installed as the fallback', installedAliases.length > 0, `installed=${JSON.stringify(installedAliases)}`)
   info(`the typed fallback name "Maple Mono" is ${probe !== null && probe.installed['Maple Mono'] === true ? 'registered' : 'not a registered family name on this machine'}`, `registered Maple builds=${JSON.stringify(installedAliases)} — the row shows the same per-name status, and the stack tail keeps the chain working`)
 
+  // The plugin must leave the built-in design alone: no glass/glow gate or
+  // seam marker anywhere, no second stylesheet, no material override on the
+  // shell. This is the live counterpart of the offline "minimal surface"
+  // section.
+  const surface = await evaluate(`(() => {
+    const root = document.documentElement;
+    const markers = ['data-dsh-glass', 'data-dsh-glass-frame', 'data-dsh-glass-sidebar-root', 'data-dsh-glass-surface', 'data-dsh-glass-trajectory', 'data-dsh-glass-details', 'data-dsh-glass-inputbar', 'data-dsh-glass-add', 'data-dsh-glass-stats', 'data-dsh-glass-fade', 'data-dsh-glow', 'data-diff-kind'];
+    const residueAttrs = markers.filter((name) => root.hasAttribute(name) || document.querySelector('[' + name + ']') !== null);
+    const sheets = [...document.querySelectorAll('style')].map((el) => el.textContent ?? '');
+    const frame = document.querySelector('[class$="_frame"]');
+    const bubble = document.querySelector('[class$="_userStack"] [class$="_bubble"]');
+    return {
+      residueAttrs,
+      pluginSheets: sheets.filter((text) => text.includes('data-dsh-font') || text.includes('dsh-catppuccin')).length,
+      effectSheets: sheets.filter((text) => text.includes('data-dsh-glass') || text.includes('data-dsh-glow') || text.includes(':not(#dsh-catppuccin)')).length,
+      frameImage: frame === null ? 'no-frame' : getComputedStyle(frame).backgroundImage,
+      bubbleShadow: bubble === null ? 'no-bubble' : getComputedStyle(bubble).boxShadow
+    };
+  })()`)
+  report('no glass / glow gate or seam marker survives in the live DOM', surface.residueAttrs.length === 0, JSON.stringify(surface.residueAttrs))
+  report('the plugin injects exactly one stylesheet (the font sheet)', surface.pluginSheets === 1, `plugin stylesheets=${surface.pluginSheets}`)
+  report('no effect stylesheet (glass / glow / surface tint) is present', surface.effectSheets === 0, `effect stylesheets=${surface.effectSheets}`)
+  report('the frame keeps the stock background (no glow gradient)', !String(surface.frameImage).includes('radial-gradient'), String(surface.frameImage).slice(0, 110))
+  report('user bubbles carry no injected glow shadow', !String(surface.bubbleShadow).includes('color-mix'), String(surface.bubbleShadow).slice(0, 110))
+
+  // A fresh session can open with the "preview build" notice (or another
+  // first-run modal) on top of the shell; its backdrop swallows the settings
+  // click. Dismiss anything with a plain continue-style button first.
+  const dismissOverlays = async () => {
+    const labels = ['继续', 'Continue', '知道了', 'Got it', '确定', 'OK', '关闭', 'Close']
+    return evaluate(`(() => {
+      const labels = ${JSON.stringify(labels)};
+      const buttons = [...document.querySelectorAll('button, [role="button"]')];
+      const hit = buttons.find((el) => labels.includes((el.textContent ?? '').trim()));
+      if (hit === undefined) return 'none';
+      hit.click();
+      return 'clicked:' + (hit.textContent ?? '').trim();
+    })()`)
+  }
+  const dismissed = await dismissOverlays()
+  if (dismissed !== 'none') {
+    info('dismissed a first-run overlay', String(dismissed))
+    await sleep(800)
+  }
+
   // Settings → General row: find the switch by its stable aria-label.
   const openSettings = await evaluate(`(() => {
     const candidates = [...document.querySelectorAll('button, [role="button"], a, [tabindex]')];
@@ -230,7 +275,9 @@ try {
   })()`
   let switchState = await evaluate(findSwitch)
   if (switchState === null) {
-    // the settings surface may open on another section — try the General nav row
+    // an overlay may have re-appeared, or the settings surface opened on
+    // another section — dismiss, then try the General nav row
+    await dismissOverlays()
     await evaluate(`(() => {
       const hit = [...document.querySelectorAll('button, [role="button"], a, li, [tabindex]')].find((el) => ['通用', 'General'].includes(el.textContent.trim()));
       if (hit !== undefined) hit.click();
@@ -244,6 +291,7 @@ try {
   const rowText = switchState === null ? '' : String(switchState.text)
   report('the row renders the requested families', rowText.includes('JetBrains Maple Mono') && rowText.includes('Maple Mono'))
   report('the row names the family the fallback chain actually hits', switchState !== null && switchState.hint === true && switchState.alias === true, rowText.slice(-200))
+  report('the row no longer offers the glow / glass / update sections', switchState !== null && ['粉彩光效', '玻璃拟态', '磨砂', '检查更新'].every((label) => !rowText.includes(label)), rowText.slice(-160))
 
   if (switchState !== null) {
     await evaluate(`(() => { [...document.querySelectorAll('[role="switch"]')].find((el) => el.getAttribute('aria-label') === '启用全局字体').click(); return true; })()`)

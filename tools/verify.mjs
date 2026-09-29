@@ -2,18 +2,23 @@
  * dsh-catppuccin — offline verifier (no browser needed).
  *
  * Runs the GENERATED browser bundle (lib/client.js) inside a minimal fake
- * DOM + fake cordis context, then exercises the real code paths of the
- * global-font feature:
+ * DOM + fake cordis context, then exercises the real code paths of the two
+ * features this plugin ships — the Catppuccin palettes and the global font:
  *
  *   - boot: the html gate attribute and the resident stylesheet;
  *   - the generated CSS: both layers, the !important enforcement, the
  *     excluded subtrees and the "JetBrains Maple Mono" → "Maple Mono" stack;
+ *   - minimal surface: the bundle injects exactly one <style>, its only
+ *     declarations are font families, and no shell component CSS, shadow,
+ *     gradient, blur or material rule exists anywhere in the artifact;
  *   - the settings row's inject face: set/get/subscribe, snapshot stability,
  *     persistence to localStorage, debounced host-state PUT;
  *   - hydration from the host state file when localStorage is empty;
+ *   - the glass/glow residue migration for a session the old build touched;
  *   - rendering the row component tree (fake hooks) without throwing;
  *   - locale dictionaries (zh/en key parity, font keys present);
- *   - the host half's durable state route round-trip (temp DSH_HOME);
+ *   - the host half's durable state route round-trip (temp DSH_HOME),
+ *     including the write-side drop of legacy glass blocks;
  *   - `node scripts/gen-themes.mjs` idempotence + `node --check`.
  *
  * Usage: node tools/verify.mjs
@@ -151,12 +156,14 @@ function makeReact() {
 /**
  * Load the generated bundle and return { exports, dom, env }.
  * @param options.localStorageSeed - entries pre-seeded into localStorage.
+ * @param options.rootAttributes - attributes pre-set on <html>.
  * @param options.fetchImpl - fetch stub.
  */
 function loadBundle(options = {}) {
   const source = readFileSync(clientPath, 'utf8')
   const head = makeElement('head')
   const documentElement = makeElement('html')
+  for (const [name, value] of Object.entries(options.rootAttributes ?? {})) documentElement.setAttribute(name, value)
   const body = makeElement('body')
   body.hasAttribute = (name) => name === 'data-ds-dark-theme'
   const storage = makeStorage()
@@ -355,6 +362,18 @@ report('enforcement layer is a !important universal rule', /\*\S* \{[\s\S]*font-
 report('enforcement keeps svg/canvas/pdf text layer native', ['svg', 'canvas', 'iframe', 'textLayer'].every((token) => css.includes(token)))
 report('rules carry the id-level specificity boost', css.includes(':not(#dsh-catppuccin-font)'))
 report('catppuccin skin registration still happens', registrations.length === 1)
+report('the injected stylesheet declares nothing but font families', ['background', 'border', 'box-shadow', 'opacity', 'filter', 'transform', 'backdrop', 'transition'].every((token) => !css.includes(token)), css.split('\n').filter((line) => line.includes(':')).slice(0, 3).join(' '))
+
+console.log('\n— minimal surface (palette + font only)')
+const bundleSource = readFileSync(clientPath, 'utf8')
+const styleCreations = (bundleSource.match(/createElement\("style"\)/g) ?? []).length
+report('exactly one <style> element is ever created', styleCreations === 1, `${styleCreations} creation site(s)`)
+report('only that one stylesheet reaches <head>', boot.dom.head.children.filter((child) => child.tagName === 'STYLE').length === 1)
+report('no component-level CSS injection (surface tint / glow / glass)', !bundleSource.includes(':not(#dsh-catppuccin)') && !bundleSource.includes('SURFACE_RULES') && !bundleSource.includes('GLASS_SHEET'))
+report('no shadow / gradient / blur / filter declaration anywhere', ['box-shadow:', 'backdrop-filter', 'radial-gradient', 'linear-gradient', 'filter:'].every((token) => !bundleSource.includes(token)))
+report('the plugin never talks to the npm registry', !bundleSource.includes('registry.npmjs.org') && !bundleSource.includes('check-update') && !bundleSource.includes('dist-tags'))
+report('only the font gate is ever written onto <html>', !bundleSource.includes('dataset.dshGlass') && !bundleSource.includes('dataset.dshGlow'))
+report('the plugin requests nothing but its state route', boot.dom.requests.every((request) => request.url === '/catppuccin/state'), boot.dom.requests.map((request) => request.url).join(', '))
 
 console.log('\n— settings row inject face')
 const face = registrations[0].spec.inject()
@@ -397,13 +416,13 @@ boot.runTimers()
 const flush = boot.dom.requests.filter((request) => request.url === '/catppuccin/state').pop()
 const flushBody = flush === undefined ? null : JSON.parse(flush.init.body)
 report('debounced flush PUTs the font state alongside the skin', flushBody !== null && flushBody.font.primary === 'JetBrains Maple Mono', flush === undefined ? 'no request' : flush.init.body.slice(0, 120))
-report('flush still carries the skin + glass layers', flushBody !== null && 'skin' in flushBody && 'glass' in flushBody)
+report('flush carries exactly version + skin + font', flushBody !== null && flushBody.version === 2 && 'skin' in flushBody && !('glass' in flushBody) && !('glow' in flushBody), flush === undefined ? 'no request' : Object.keys(flushBody).join(','))
 
 const hydrated = loadBundle({
   fetchImpl: () =>
     Promise.resolve({
       ok: true,
-      json: () => Promise.resolve({ version: 1, skin: 'catppuccin-mocha', font: { enabled: true, primary: 'Maple Mono NF', fallback: 'Maple Mono' } }),
+      json: () => Promise.resolve({ version: 2, skin: 'catppuccin-mocha', font: { enabled: true, primary: 'Maple Mono NF', fallback: 'Maple Mono' } }),
     }),
 })
 const hydratedRegistrations = []
@@ -413,6 +432,16 @@ await new Promise((resolve) => setImmediate(resolve))
 const hydratedStyle = hydrated.dom.head.children.find((child) => child.id === 'dsh-catppuccin-font')
 report('host state hydrates the font layer at boot', hydrated.dom.documentElement.dataset.dshFont === 'on' && hydratedStyle.textContent.includes('font-family: "Maple Mono NF", "Maple Mono"'))
 report('host state keeps feeding the row face', hydratedRegistrations[0].spec.inject().getFont().primary === 'Maple Mono NF')
+
+console.log('\n— legacy residue migration')
+const legacy = loadBundle({
+  localStorageSeed: { 'dsh-catppuccin:glass': '{"enabled":true,"mode":"mica"}', 'dsh-catppuccin:glow': 'on' },
+  rootAttributes: { 'data-dsh-glass': 'on', 'data-dsh-glass-float': '', 'data-dsh-glow': 'on' },
+})
+legacy.exports.apply(makeContext([]).ctx)
+report('legacy html gates are removed', !legacy.dom.documentElement.hasAttribute('data-dsh-glass') && !legacy.dom.documentElement.hasAttribute('data-dsh-glass-float') && !legacy.dom.documentElement.hasAttribute('data-dsh-glow'))
+report('legacy localStorage keys are cleared', legacy.dom.storage.getItem('dsh-catppuccin:glass') === null && legacy.dom.storage.getItem('dsh-catppuccin:glow') === null)
+report('the font gate is untouched by the sweep', legacy.dom.documentElement.dataset.dshFont === 'on')
 
 console.log('\n— settings row rendering (eager hooks)')
 const zh = Object.fromEntries(Object.entries(env.localeRegistrations[0].dictionaries.zh))
@@ -431,14 +460,21 @@ report('row renders both editable family inputs', tree.nodes.filter((node) => no
 const preview = tree.nodes.find((node) => node.props.style !== undefined && typeof node.props.style.fontFamily === 'string' && node.props.style.fontFamily.includes('JetBrains Maple Mono'))
 report('preview element is drawn in the live stack', preview !== undefined)
 report('row keeps the skin picker', texts.includes('Catppuccin 主题'))
+// The plugin's whole UI surface is the picker + the font block: the removed
+// layers must not leave a trace in the rendered row.
+report('row drops the glow / glass / update sections', ['粉彩光效', '玻璃拟态', '检查更新', '磨砂'].every((label) => !texts.includes(label)))
+report('row is exactly two titled blocks', texts.split('\n').filter((line) => line === 'Catppuccin 主题' || line === '全局字体').length === 2)
+const controlNodes = tree.nodes.filter((node) => (node.type === 'button' || node.type === 'input') && node.props.style !== undefined)
+report('row adds no shadow / blur / filter to its controls', controlNodes.length >= 3 && controlNodes.every((node) => node.props.style.boxShadow === undefined && node.props.style.backdropFilter === undefined && node.props.style.filter === undefined))
 
 console.log('\n— locale dictionaries')
 const { zh: zhDict, en: enDict } = env.localeRegistrations[0].dictionaries
 const zhKeys = Object.keys(zhDict).sort()
 const enKeys = Object.keys(enDict).sort()
 report('zh/en key sets match', JSON.stringify(zhKeys) === JSON.stringify(enKeys), `zh=${zhKeys.length} en=${enKeys.length}`)
-const fontKeys = ['skin.fontTitle', 'skin.fontDesc', 'skin.fontEnable', 'skin.fontPrimary', 'skin.fontFallback', 'skin.fontDetect', 'skin.fontInstalled', 'skin.fontMissing', 'skin.fontPreview', 'skin.fontStack', 'skin.fontReset']
+const fontKeys = ['skin.fontTitle', 'skin.fontDesc', 'skin.fontEnable', 'skin.fontPrimary', 'skin.fontFallback', 'skin.fontDetect', 'skin.fontInstalled', 'skin.fontMissing', 'skin.fontChainHit', 'skin.fontPreview', 'skin.fontStack', 'skin.fontReset']
 report('every font string is translated in both languages', fontKeys.every((key) => Object.hasOwn(zhDict, key) && Object.hasOwn(enDict, key)))
+report('the dictionaries carry only skin + font strings', zhKeys.length === 18 && zhKeys.every((key) => key.startsWith('skin.') && !key.startsWith('skin.glass') && !key.startsWith('skin.glow') && !key.startsWith('skin.update') && key !== 'skin.checkUpdate'), zhKeys.join(','))
 
 console.log('\n— teardown')
 for (const dispose of env.effects) if (typeof dispose === 'function') dispose()
@@ -458,6 +494,7 @@ try {
   host.apply(hostCtx)
   const stateRoute = routes.get('/catppuccin/state')
   report('host registers the state route', typeof stateRoute === 'function')
+  report('host registers no other route (no update check)', routes.size === 1 && !routes.has('/catppuccin/check-update'), [...routes.keys()].join(', '))
 
   const makeResponse = () => {
     const captured = { status: 0, body: '' }
@@ -496,6 +533,11 @@ try {
   await stateRoute(makeRequest('GET'), getResponse)
   const readBack = JSON.parse(getResponse.captured.body)
   report('host round-trips the font block verbatim', readBack.font?.primary === 'JetBrains Maple Mono' && readBack.font?.fallback === 'Maple Mono' && readBack.skin === 'catppuccin-latte', JSON.stringify(readBack.font))
+
+  const legacyResponse = makeResponse()
+  await stateRoute(makeRequest('PUT', { version: 1, skin: 'catppuccin-mocha', glass: { enabled: true, mode: 'mica', blur: 2 }, glow: 'on', junk: 1 }), legacyResponse)
+  const onDisk = JSON.parse(readFileSync(join(tempHome, 'catppuccin-state.json'), 'utf8'))
+  report('a legacy state file is rewritten without the removed blocks', legacyResponse.captured.status === 200 && onDisk.glass === undefined && onDisk.glow === undefined && onDisk.junk === undefined && onDisk.skin === 'catppuccin-mocha' && onDisk.version === 2, JSON.stringify(onDisk))
 } finally {
   delete process.env.DSH_HOME
   rmSync(tempHome, { recursive: true, force: true })

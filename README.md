@@ -40,8 +40,8 @@
 package that covers **Web GUI** (`dsh web`), **DSH Desktop** and
 **dsh-TUI**:
 
-- **Web / Desktop**: the whole UI re-skinned with the official 26-color
-  pastel palette — every component, not just a few accents.
+- **Web / Desktop**: the whole UI recolored from the official 26-color
+  pastel palette through the built-in theme tokens.
 - **dsh-TUI**: four official theme palettes auto-synced to
   `~/.dsh-tui/themes/` on install.
 
@@ -55,27 +55,35 @@ is saved automatically and restored on restart, and switching back to
 
 - 🎨 **Full palette coverage** — every value is a Catppuccin palette color
   (or a mix of palette colors); the default DeepSeek blue-gray never shows
-  through.
-- 🖱️ **Component-level accents** — message bubbles, tool-call rows, code
-  tags, timestamps and hover interactions are tinted from the palette; hover
-  glows in the theme accent, and the empty-workspace headline reads in
-  brand mauve.
+  through. The palette travels through the theme runtime's own token surface,
+  so each element DSH colors from a token follows the flavor.
 - 💻 **dsh-TUI themes** — one install command drops the four themes into
   your terminal client; they auto-sync on every start. See
   [Install · dsh-TUI](#dsh-tui-terminal-themes).
-- 🔄 **Update check** — Settings silently checks npm for a newer release
-  (with a manual button too) and shows a copyable upgrade command.
+- 🔤 **Global font** — one editable family stack for every piece of text in
+  the UI, chrome and code alike (`JetBrains Maple Mono`, falling back to
+  `Maple Mono`), with a local-installation probe and a live preview. See
+  [Global font](#global-font).
 - 🧠 **Choice remembered** — persisted across restarts and re-applied even
   when the host re-asserts its own preference; turning it off restores the
   built-in light/dark choice you had before, not a forced "system".
 - 🗄️ **Durable state** — flavor choice survives DSH Desktop's random
   per-launch port where browser localStorage starts empty.
-- 🔤 **Global font** — one editable family stack for every piece of text in
-  the UI, chrome and code alike (`JetBrains Maple Mono`, falling back to
-  `Maple Mono`), with a local-installation probe and a live preview. See
-  [Global font](#global-font).
-- ⚙️ **Zero intrusion** — switching to **Default** restores the built-in
-  appearance pixel-identical; uninstall leaves nothing behind.
+- ⚙️ **Zero intrusion** — colors and fonts are the only things this plugin
+  touches: no injected component CSS, no radius, shadow, blur or material
+  changes, no extra chrome in the shell. Switching to **Default** restores the
+  built-in appearance pixel-identical, and uninstall leaves nothing behind.
+
+## Scope
+
+The plugin deliberately ships exactly two features. It **recolors** (four
+palettes registered into the built-in theme runtime) and it **retypes** (one
+global font stack). It does not restyle the shell: an earlier build also
+carried a glassmorphism layer, a pastel-glow layer, component-level accent
+rules and an npm update checker — all four were removed so DSH's shipped
+design (radii, shadows, translucency, spacing, layout) stays exactly as it
+is. The only stylesheet the browser half injects is the font sheet, whose
+sole declarations are `font-family` values and the five shell font tokens.
 
 ## Previews
 
@@ -211,9 +219,9 @@ light/dark/system pick in the built-in Appearance row always wins.
 
 **Q: How do I upgrade?**
 
-Re-run the install command (it fetches the newest release), or check the
-Settings row — it silently tells you when a newer version exists and shows
-the copyable upgrade command. Then restart `dsh web`.
+Re-run the install command (it fetches the newest release), or `git pull` if
+you run the repo from a checkout. Then restart `dsh web`. The plugin itself
+makes no network requests, so there is no in-app update button.
 
 ## How it works
 
@@ -229,7 +237,13 @@ browser bundle `lib/client.js`. The dsh-TUI themes come from
 
 The global font layer needs no generation step: it is hand-written in
 `lib/client.tpl.js` (`buildFontCss` / `buildFontStack`) and flows into the
-bundle with the rest of the template. Two verifiers guard the result:
+bundle with the rest of the template, and it is the only stylesheet the
+browser half injects — the color half works purely through the runtime's
+token tables. An earlier build also shipped a glass sheet, a glow sheet,
+surface-tint rules and an update-check route; all of that is gone, and the
+client sweeps the leftover html attributes, seam markers and localStorage
+keys once, so a session the old bundle already touched comes back clean.
+Two verifiers guard the result:
 
 ```sh
 node tools/verify.mjs      # offline: runs the generated bundle in a fake DOM
@@ -237,11 +251,15 @@ node tools/verify-gui.mjs  # real GUI: headless Edge + the live session cookie
 ```
 
 `tools/verify.mjs` executes the generated client bundle against a fake DOM and
-cordis context — boot, the two CSS layers, the inject face, persistence,
-host-state hydration, the row's component tree and the host route round-trip.
+cordis context — boot, the two CSS layers, the artifact-level "minimal
+surface" checks (one `<style>`, font-only declarations, no shadow/gradient/
+blur anywhere), the inject face, persistence, host-state hydration, the legacy
+residue sweep, the row's component tree and the host route round-trip.
 `tools/verify-gui.mjs` drives the running GUI, reads the computed font of real
-UI nodes, checks the installed face with canvas metrics, and toggles the
-Settings row switch. Neither touches npm.
+UI nodes, checks the installed face with canvas metrics, verifies that no
+glass/glow gate or effect stylesheet survives in the live DOM, and toggles the
+Settings row switch. Neither touches npm, and neither one talks to the network
+beyond the local GUI.
 
 ## 💝 Thanks to
 
