@@ -79,16 +79,44 @@ function makeCanvasContext() {
   return context
 }
 
+/** Split a stylesheet's text into rule-shaped entries (backs .cssRules.length). */
+function splitCssRules(css) {
+  return String(css)
+    .split('}')
+    .map((chunk) => chunk.trim())
+    .filter((chunk) => chunk !== '')
+    .map((chunk) => ({ cssText: `${chunk}}` }))
+}
+
 function makeElement(tag) {
+  const declarations = new Map()
   const element = {
     tagName: String(tag).toUpperCase(),
     children: [],
     attributes: {},
     dataset: {},
+    // CSSStyleDeclaration stand-in: the font layer writes the shell's family
+    // tokens on :root through this and reads them back on teardown.
     style: {
-      setProperty() {},
-      removeProperty() {},
+      setProperty(name, value, priority = '') {
+        declarations.set(name, { value: String(value), priority: String(priority) })
+      },
+      removeProperty(name) {
+        declarations.delete(name)
+        return ''
+      },
+      getPropertyValue(name) {
+        return declarations.has(name) ? declarations.get(name).value : ''
+      },
+      getPropertyPriority(name) {
+        return declarations.has(name) ? declarations.get(name).priority : ''
+      },
     },
+    // A <style> element's parsed sheet. A refused inline style (style-src
+    // without 'unsafe-inline') leaves it null — exactly how the Desktop
+    // window's refusal of the old element-only implementation would look.
+    sheet: null,
+    shadowRoot: null,
     textContent: '',
     id: '',
     isConnected: true,
@@ -173,22 +201,85 @@ function loadBundle(options = {}) {
   const requests = []
   const dom = { head, documentElement, body, storage, timers, requests }
 
+  const refuseStyles = options.refuseStyleElements === true
+  const createElement = (tag) => {
+    const element = makeElement(tag)
+    if (element.tagName === 'STYLE') {
+      Object.defineProperty(element, 'sheet', {
+        configurable: true,
+        get: () => (refuseStyles ? null : { cssRules: splitCssRules(element.textContent) }),
+      })
+    }
+    return element
+  }
+  const findById = (id) => {
+    const walk = (node) => {
+      for (const child of node.children) {
+        if (child.id === id) return child
+        const found = walk(child)
+        if (found !== null) return found
+      }
+      return null
+    }
+    return walk(documentElement) ?? walk(head) ?? walk(body)
+  }
+
   const document = {
     documentElement,
     head,
     body,
-    createElement: makeElement,
-    querySelector: () => null,
+    createElement,
+    adoptedStyleSheets: [],
+    styleSheets: [],
+    getElementById: findById,
+    querySelector: (selector) => (selector === 'body' ? body : null),
     querySelectorAll: () => [],
     addEventListener() {},
   }
 
+  const observers = []
   class MutationObserver {
-    observe() {}
-    disconnect() {}
+    constructor(callback) {
+      this.callback = callback
+      this.observed = []
+      observers.push(this)
+    }
+    observe(target, options) {
+      this.observed.push({ target, options })
+    }
+    disconnect() {
+      this.disconnected = true
+    }
   }
 
   let nextTimerId = 1
+  /** Custom properties a <style> element actually applied to the document. */
+  const appliedCustomProperties = new Map()
+  const appendToHead = head.appendChild.bind(head)
+  head.appendChild = (child) => {
+    const result = appendToHead(child)
+    // A style element whose sheet is null was refused (style-src without
+    // 'unsafe-inline'): its declarations never reach the document.
+    if (child.tagName === 'STYLE' && child.sheet !== null) {
+      for (const match of String(child.textContent).matchAll(/(--[\w-]+)\s*:\s*([^;}]+)/g)) appliedCustomProperties.set(match[1], match[2].trim())
+    }
+    return result
+  }
+  /** Constructable stylesheets, as the browser exposes them (CSSOM, no style-src). */
+  class CSSStyleSheet {
+    constructor() {
+      this.cssText = ''
+      this.cssRules = []
+    }
+    replaceSync(css) {
+      this.cssText = String(css)
+      this.cssRules = splitCssRules(this.cssText)
+    }
+  }
+  const getComputedStyle = (node) => ({
+    fontFamily: (node?.style?.getPropertyValue('font-family') ?? '') || 'var(--dsw-font-family)',
+    getPropertyValue: (name) => node?.style?.getPropertyValue(name) || appliedCustomProperties.get(name) || '',
+  })
   const sandbox = {
     window: {
       __ModuleLoader__: {
@@ -205,6 +296,8 @@ function loadBundle(options = {}) {
     },
     document,
     MutationObserver,
+    getComputedStyle,
+    location: { href: 'http://127.0.0.1:19387/' },
     fetch: (url, init) => {
       requests.push({ url, init })
       return options.fetchImpl !== undefined ? options.fetchImpl(url, init) : Promise.reject(new Error('offline'))
@@ -236,6 +329,8 @@ function loadBundle(options = {}) {
     isNaN,
     parseInt,
     parseFloat,
+    // Omitted by noConstructedSheets to prove the element fallback.
+    ...(options.noConstructedSheets === true ? {} : { CSSStyleSheet }),
   }
   sandbox.globalThis = sandbox
   vm.createContext(sandbox)
@@ -256,7 +351,7 @@ function loadBundle(options = {}) {
     }
   }
 
-  return { exports, dom, runTimers, document }
+  return { exports, dom, runTimers, document, observers }
 }
 
 /** Minimal cordis client context with the three services the plugin injects. */
@@ -335,6 +430,14 @@ const template = readFileSync(templatePath, 'utf8')
 report('template no longer carries the __SKINS__ placeholder', !readFileSync(clientPath, 'utf8').includes('__SKINS__'))
 report('template declares the font defaults', template.includes('const FONT_DEFAULT_PRIMARY = "JetBrains Maple Mono"') && template.includes('const FONT_DEFAULT_FALLBACK = "Maple Mono"'))
 
+/** The CSS the plugin currently has resident: constructed sheet first, element fallback second. */
+function residentFontCss(bundle) {
+  const adopted = bundle.document.adoptedStyleSheets
+  if (adopted.length > 0) return adopted[adopted.length - 1].cssText ?? ''
+  const element = bundle.dom.head.children.find((child) => child.id === 'dsh-catppuccin-font')
+  return element === undefined ? '' : element.textContent
+}
+
 console.log('\n— boot (fake DOM)')
 const registrations = []
 const boot = loadBundle()
@@ -343,11 +446,10 @@ report('exports apply + inject', typeof boot.exports.apply === 'function' && Arr
 report('inject list keeps slots/locale/theme', ['slots', 'locale', 'theme'].every((name) => boot.exports.inject.includes(name)))
 boot.exports.apply(env.ctx)
 
-const styleElement = boot.dom.head.children.find((child) => child.id === 'dsh-catppuccin-font')
-report('boot injects the font stylesheet into <head>', styleElement !== undefined)
+report('boot installs the resident sheet through the CSSOM (no <style> element)', boot.document.adoptedStyleSheets.length === 1 && boot.dom.head.children.every((child) => child.tagName !== 'STYLE'))
 report('boot turns the html gate on', boot.dom.documentElement.dataset.dshFont === 'on', String(boot.dom.documentElement.dataset.dshFont))
 
-const css = styleElement === undefined ? '' : styleElement.textContent
+const css = residentFontCss(boot)
 const selectorChunks = css
   .replace(/\{[^}]*\}/g, '\n')
   .split(/[,\n]/)
@@ -364,11 +466,58 @@ report('rules carry the id-level specificity boost', css.includes(':not(#dsh-cat
 report('catppuccin skin registration still happens', registrations.length === 1)
 report('the injected stylesheet declares nothing but font families', ['background', 'border', 'box-shadow', 'opacity', 'filter', 'transform', 'backdrop', 'transition'].every((token) => !css.includes(token)), css.split('\n').filter((line) => line.includes(':')).slice(0, 3).join(' '))
 
+console.log('\n— font delivery channels (desktop-proof)')
+const rootStyle = boot.dom.documentElement.style
+report('the family tokens are written on :root as inline !important properties', ['--dsw-font-family', '--dsw-font-family-brand', '--ds-font-family-code', '--dsw-font-mono', '--dsw-font'].every((token) => rootStyle.getPropertyPriority(token) === 'important' && rootStyle.getPropertyValue(token).startsWith('"JetBrains Maple Mono"')))
+report('the root tokens already carry the live family stack', rootStyle.getPropertyValue('--dsw-font-family') === '"JetBrains Maple Mono", "Maple Mono", "Maple Mono NF", "Maple Mono Normal NF CN", ui-monospace, "SFMono-Regular", "Consolas", "PingFang SC", "Microsoft YaHei", monospace', `got: ${rootStyle.getPropertyValue('--dsw-font-family')}`)
+const diag = JSON.parse(boot.dom.storage.getItem('dsh-catppuccin:font-diag'))
+report('the layer reports its own computed state for the desktop window', diag.gate === 'on' && diag.constructed === true && diag.adoptedSheets === 1 && diag.styleElementPresent === false && diag.rules >= 2 && diag.tokenPriority === 'important' && diag.href === 'http://127.0.0.1:19387/')
+report('the layer reports whether an inline <style> still takes effect here', diag.inlineStyleTakesEffect === true, `inlineStyleTakesEffect=${diag.inlineStyleTakesEffect}`)
+report('the layer leaves no probe element behind', boot.dom.head.children.every((child) => child.id !== ''))
+
+// The theme presenter owns those same inline custom properties. If it rewrites
+// them after the layer applied (which is how a theme repaint would restore the
+// stock font behind a working palette), the watcher must take them back.
+report('the tokens are written on both <html> and <body>', [boot.dom.documentElement, boot.dom.body].every((node) => node.style.getPropertyPriority('--dsw-font-family') === 'important'))
+const watcher = boot.observers[0]
+report('the layer watches the shell for inline token rewrites', watcher !== undefined && watcher.observed.length >= 1 && watcher.observed.every((entry) => entry.options.attributes === true && entry.options.attributeFilter.includes('style')))
+boot.dom.documentElement.style.setProperty('--dsw-font-family', 'Inter', 'important')
+boot.dom.documentElement.style.setProperty('--dsw-font-mono', 'Inter', 'important')
+if (watcher !== undefined) watcher.callback([])
+report('a presenter rewrite is taken back on the next mutation', boot.dom.documentElement.style.getPropertyValue('--dsw-font-family').startsWith('"JetBrains Maple Mono"') && boot.dom.documentElement.style.getPropertyPriority('--dsw-font-family') === 'important', boot.dom.documentElement.style.getPropertyValue('--dsw-font-family').slice(0, 60))
+if (watcher !== undefined) watcher.callback([])
+report('the watcher is idempotent (it cannot loop on its own write)', boot.dom.documentElement.style.getPropertyValue('--dsw-font-family').startsWith('"JetBrains Maple Mono"'))
+
+// A refused inline style is what the Desktop window did to the element-only
+// implementation: the layer must survive it through the CSSOM channels.
+const refused = loadBundle({ refuseStyleElements: true })
+refused.exports.apply(makeContext([]).ctx)
+const refusedDiag = JSON.parse(refused.dom.storage.getItem('dsh-catppuccin:font-diag'))
+report('a refused <style> element cannot take the layer down', refused.dom.documentElement.dataset.dshFont === 'on' && refused.document.adoptedStyleSheets.length === 1 && refused.dom.documentElement.style.getPropertyPriority('--dsw-font-family') === 'important')
+report('the refusal is detected and reported (the CSP answer we never had)', refusedDiag.inlineStyleTakesEffect === false && refusedDiag.constructed === true && refusedDiag.tokenPriority === 'important')
+
+// Engines without constructable stylesheets still get the element fallback.
+const noCssom = loadBundle({ noConstructedSheets: true })
+noCssom.exports.apply(makeContext([]).ctx)
+const fallbackElement = noCssom.dom.head.children.find((child) => child.id === 'dsh-catppuccin-font')
+report('without constructable stylesheets the element fallback carries the rules', fallbackElement !== undefined && fallbackElement.textContent.includes('font-family: "JetBrains Maple Mono"'))
+report('the fallback path still writes the root tokens', noCssom.dom.documentElement.style.getPropertyPriority('--dsw-font-family') === 'important')
+
+// Teardown must leave the shell exactly as it was found.
+const teardown = loadBundle()
+const teardownEnv = makeContext([])
+teardown.exports.apply(teardownEnv.ctx)
+const beforeTeardown = teardown.dom.documentElement.style.getPropertyValue('--dsw-font-family')
+for (const dispose of teardownEnv.effects) dispose()
+report('teardown drops the sheet and hands the tokens back', teardown.document.adoptedStyleSheets.length === 0 && teardown.dom.documentElement.style.getPropertyValue('--dsw-font-family') === '' && beforeTeardown.startsWith('"JetBrains Maple Mono"'))
+
 console.log('\n— minimal surface (palette + font only)')
 const bundleSource = readFileSync(clientPath, 'utf8')
 const styleCreations = (bundleSource.match(/createElement\("style"\)/g) ?? []).length
-report('exactly one <style> element is ever created', styleCreations === 1, `${styleCreations} creation site(s)`)
-report('only that one stylesheet reaches <head>', boot.dom.head.children.filter((child) => child.tagName === 'STYLE').length === 1)
+// Exactly two <style> creation sites: the no-CSSOM fallback and the one-shot
+// CSP probe that asks whether an inline <style> still takes effect.
+report('the only <style> elements are the no-CSSOM fallback and the CSP probe', styleCreations === 2, `${styleCreations} creation site(s)`)
+report('no <style> element reaches <head> where constructable sheets exist', boot.dom.head.children.filter((child) => child.tagName === 'STYLE').length === 0)
 report('no component-level CSS injection (surface tint / glow / glass)', !bundleSource.includes(':not(#dsh-catppuccin)') && !bundleSource.includes('SURFACE_RULES') && !bundleSource.includes('GLASS_SHEET'))
 report('no shadow / gradient / blur / filter declaration anywhere', ['box-shadow:', 'backdrop-filter', 'radial-gradient', 'linear-gradient', 'filter:'].every((token) => !bundleSource.includes(token)))
 report('the plugin never talks to the npm registry', !bundleSource.includes('registry.npmjs.org') && !bundleSource.includes('check-update') && !bundleSource.includes('dist-tags'))
@@ -389,26 +538,28 @@ const unsubscribe = face.subscribeFont(() => {
 face.setFont({ primary: 'Fira Code' })
 report('setFont notifies subscribers', notified === 1, String(notified))
 report('setFont applies to the DOM immediately', boot.dom.documentElement.dataset.dshFont === 'on')
-report('setFont rewrites the stylesheet', styleElement.textContent.includes('"Fira Code"') && !styleElement.textContent.includes('font-family: "JetBrains Maple Mono"'))
+report('setFont rewrites the sheet', residentFontCss(boot).includes('"Fira Code"') && !residentFontCss(boot).includes('font-family: "JetBrains Maple Mono"') && rootStyle.getPropertyValue('--dsw-font-family').startsWith('"Fira Code"'))
 report('setFont persists to localStorage', JSON.parse(boot.dom.storage.getItem('dsh-catppuccin:font')).primary === 'Fira Code')
 
 const stableBefore = face.getFont()
 face.setFont({ enabled: false })
 report('disabling drops the html gate', boot.dom.documentElement.dataset.dshFont === undefined)
-report('disabling keeps the stylesheet resident (attribute-gated)', boot.dom.head.children.some((child) => child.id === 'dsh-catppuccin-font'))
+report('disabling keeps the sheet resident (attribute-gated)', boot.document.adoptedStyleSheets.length === 1)
+report('disabling hands the root tokens back', rootStyle.getPropertyValue('--dsw-font-family') === '' && rootStyle.getPropertyPriority('--dsw-font-family') === '')
 face.setFont({ enabled: true })
 report('re-enabling restores the gate', boot.dom.documentElement.dataset.dshFont === 'on')
+report('re-enabling re-writes the root tokens', rootStyle.getPropertyPriority('--dsw-font-family') === 'important')
 
 face.setFont({ primary: 'Maple Mono' })
-const deduped = styleElement.textContent.split('font-family: ')[1].split('\n')[0]
+const deduped = residentFontCss(boot).split('font-family: ')[1].split('\n')[0]
 report('duplicate families collapse case-insensitively', (deduped.match(/"Maple Mono"/g) ?? []).length === 1, deduped.slice(0, 120))
 face.setFont({ primary: 'Foo "Bar"' })
-report('quotes inside a family name are neutralised', styleElement.textContent.includes('"Foo Bar"') && !styleElement.textContent.includes('"Foo "Bar""'))
+report('quotes inside a family name are neutralised', residentFontCss(boot).includes('"Foo Bar"') && !residentFontCss(boot).includes('"Foo "Bar""'))
 face.setFont({ primary: '' })
-const emptyStack = styleElement.textContent.split('font-family: ')[1].split('\n')[0]
+const emptyStack = residentFontCss(boot).split('font-family: ')[1].split('\n')[0]
 report('an emptied primary falls through to the fallback', emptyStack.startsWith('"Maple Mono"'), emptyStack.slice(0, 80))
 face.setFont({ primary: 'JetBrains Maple Mono', fallback: 'Maple Mono' })
-report('reset restores the requested stack', styleElement.textContent.includes('font-family: "JetBrains Maple Mono", "Maple Mono"'))
+report('reset restores the requested stack', residentFontCss(boot).includes('font-family: "JetBrains Maple Mono", "Maple Mono"'))
 report('snapshot identity changed on write', face.getFont() !== stableBefore)
 
 console.log('\n— host-state flush + hydration')
@@ -429,8 +580,7 @@ const hydratedRegistrations = []
 hydrated.exports.apply(makeContext(hydratedRegistrations).ctx)
 await new Promise((resolve) => setImmediate(resolve))
 await new Promise((resolve) => setImmediate(resolve))
-const hydratedStyle = hydrated.dom.head.children.find((child) => child.id === 'dsh-catppuccin-font')
-report('host state hydrates the font layer at boot', hydrated.dom.documentElement.dataset.dshFont === 'on' && hydratedStyle.textContent.includes('font-family: "Maple Mono NF", "Maple Mono"'))
+report('host state hydrates the font layer at boot', hydrated.dom.documentElement.dataset.dshFont === 'on' && residentFontCss(hydrated).includes('font-family: "Maple Mono NF", "Maple Mono"'))
 report('host state keeps feeding the row face', hydratedRegistrations[0].spec.inject().getFont().primary === 'Maple Mono NF')
 
 console.log('\n— legacy residue migration')

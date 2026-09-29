@@ -163,10 +163,17 @@ const probeExpression = `(() => {
     const width = widthOf('72px "' + family + '", monospace');
     installed[family] = baselines.every((baseline) => Math.abs(width - baseline) > 0.5);
   }
+  const adopted = [...document.adoptedStyleSheets];
+  const diagRaw = localStorage.getItem('dsh-catppuccin:font-diag');
   return {
     gate: document.documentElement.dataset.dshFont ?? null,
+    adoptedSheets: adopted.length,
+    sheetRules: adopted.reduce((total, sheet) => total + sheet.cssRules.length, 0),
     styleTag: document.getElementById('dsh-catppuccin-font') !== null,
-    styleRules: (document.getElementById('dsh-catppuccin-font')?.textContent ?? '').length,
+    tokenInline: document.documentElement.style.getPropertyValue('--dsw-font-family'),
+    tokenPriority: document.documentElement.style.getPropertyPriority('--dsw-font-family'),
+    tokenComputed: getComputedStyle(document.documentElement).getPropertyValue('--dsw-font-family'),
+    diag: diagRaw === null ? null : JSON.parse(diagRaw),
     computed,
     installed,
     baselines,
@@ -188,12 +195,19 @@ try {
     } catch {
       continue
     }
-    if (probe !== null && probe.styleTag) break
+    if (probe !== null && probe.sheetRules >= 2) break
   }
 
   report('the GUI opened', (await evaluate('document.title')) !== '', await evaluate('document.title'))
-  report('the plugin stylesheet is live in the page', probe !== null && probe.styleTag, `rules=${probe === null ? 0 : probe.styleRules}`)
+  report('the font rules are live in the page through the CSSOM', probe !== null && probe.adoptedSheets === 1 && probe.sheetRules >= 2, probe === null ? '' : `adopted=${probe.adoptedSheets} rules=${probe.sheetRules} styleElement=${probe.styleTag}`)
   report('the html gate is on by default', probe !== null && probe.gate === 'on', String(probe === null ? null : probe.gate))
+  report('the family tokens are written on :root as inline !important properties', probe !== null && probe.tokenPriority === 'important' && String(probe.tokenInline).startsWith('"JetBrains Maple Mono"'), probe === null ? '' : `${probe.tokenPriority} ${String(probe.tokenInline).slice(0, 70)}`)
+  report('the plugin reports its own computed state (desktop-window channel)', probe !== null && probe.diag !== null && probe.diag.gate === 'on' && probe.diag.constructed === true && probe.diag.rules >= 2 && probe.diag.tokenPriority === 'important', probe === null || probe.diag === null ? '' : JSON.stringify(probe.diag).slice(0, 200))
+  if (probe !== null && probe.diag !== null) {
+    info('the layer\'s own report', `inlineStyleTakesEffect=${probe.diag.inlineStyleTakesEffect} tokenTakebacks=${probe.diag.tokenTakebacks} lastForeignToken=${JSON.stringify(probe.diag.lastForeignToken)} shadowRoots=${probe.diag.shadowRoots} frames=${probe.diag.frames} frameFont=${JSON.stringify(probe.diag.frameFont)} sidebarFont=${JSON.stringify(probe.diag.sidebarFont)}`)
+  }
+  report('an inline <style> element still takes effect here (no CSP refusal in this window)', probe !== null && probe.diag !== null && probe.diag.inlineStyleTakesEffect === true, probe === null || probe.diag === null ? '' : String(probe.diag.inlineStyleTakesEffect))
+  report('the frame and sidebar compute the stack too', probe !== null && probe.diag !== null && [probe.diag.frameFont, probe.diag.sidebarFont].every((value) => value === null || String(value).startsWith('"JetBrains Maple Mono"')))
   const stack = probe === null ? '' : String(probe.computed.body)
   report('body computes to the requested stack', stack.startsWith('"JetBrains Maple Mono", "Maple Mono"'), stack.slice(0, 120))
   for (const tag of ['body', 'button', 'input', 'textarea', 'code', 'pre', 'h1', 'kbd', 'span']) {
@@ -220,13 +234,15 @@ try {
     return {
       residueAttrs,
       pluginSheets: sheets.filter((text) => text.includes('data-dsh-font') || text.includes('dsh-catppuccin')).length,
+      fontStyleElements: document.getElementById('dsh-catppuccin-font') !== null ? 1 : 0,
+      adoptedSheets: document.adoptedStyleSheets.length,
       effectSheets: sheets.filter((text) => text.includes('data-dsh-glass') || text.includes('data-dsh-glow') || text.includes(':not(#dsh-catppuccin)')).length,
       frameImage: frame === null ? 'no-frame' : getComputedStyle(frame).backgroundImage,
       bubbleShadow: bubble === null ? 'no-bubble' : getComputedStyle(bubble).boxShadow
     };
   })()`)
   report('no glass / glow gate or seam marker survives in the live DOM', surface.residueAttrs.length === 0, JSON.stringify(surface.residueAttrs))
-  report('the plugin injects exactly one stylesheet (the font sheet)', surface.pluginSheets === 1, `plugin stylesheets=${surface.pluginSheets}`)
+  report('the font layer rides the CSSOM, with no injected <style> element', surface.pluginSheets === 0 && surface.fontStyleElements === 0 && surface.adoptedSheets === 1, `plugin stylesheets=${surface.pluginSheets} font elements=${surface.fontStyleElements} adopted=${surface.adoptedSheets}`)
   report('no effect stylesheet (glass / glow / surface tint) is present', surface.effectSheets === 0, `effect stylesheets=${surface.effectSheets}`)
   report('the frame keeps the stock background (no glow gradient)', !String(surface.frameImage).includes('radial-gradient'), String(surface.frameImage).slice(0, 110))
   report('user bubbles carry no injected glow shadow', !String(surface.bubbleShadow).includes('color-mix'), String(surface.bubbleShadow).slice(0, 110))
@@ -251,15 +267,22 @@ try {
     await sleep(800)
   }
 
-  // Settings → General row: find the switch by its stable aria-label.
-  const openSettings = await evaluate(`(() => {
+  // Settings → General row: find the switch by its stable aria-label. Opening
+  // the settings surface is the one timing-sensitive step (a first-run overlay
+  // can swallow the click), so it is attempted a few times before reporting.
+  const clickSettings = `(() => {
     const candidates = [...document.querySelectorAll('button, [role="button"], a, [tabindex]')];
     const hit = candidates.find((el) => /设置|Settings/.test(el.getAttribute('aria-label') ?? '') || el.textContent.trim() === '设置' || el.textContent.trim() === 'Settings');
     if (hit === undefined) return 'not-found';
     hit.click();
     return 'clicked';
-  })()`)
-  await sleep(2500)
+  })()`
+  const clickGeneral = `(() => {
+    const hit = [...document.querySelectorAll('button, [role="button"], a, li, [tabindex]')].find((el) => ['通用', 'General'].includes(el.textContent.trim()));
+    if (hit === undefined) return 'not-found';
+    hit.click();
+    return 'clicked';
+  })()`
 
   const findSwitch = `(() => {
     const hit = [...document.querySelectorAll('[role="switch"]')].find((el) => el.getAttribute('aria-label') === '启用全局字体');
@@ -273,18 +296,22 @@ try {
       alias: (block.textContent ?? '').includes('Maple Mono Normal NF CN')
     };
   })()`
-  let switchState = await evaluate(findSwitch)
-  if (switchState === null) {
-    // an overlay may have re-appeared, or the settings surface opened on
-    // another section — dismiss, then try the General nav row
-    await dismissOverlays()
-    await evaluate(`(() => {
-      const hit = [...document.querySelectorAll('button, [role="button"], a, li, [tabindex]')].find((el) => ['通用', 'General'].includes(el.textContent.trim()));
-      if (hit !== undefined) hit.click();
-      return hit !== undefined;
-    })()`)
-    await sleep(2000)
+
+  let openSettings = 'not-attempted'
+  let switchState = null
+  for (let attempt = 0; attempt < 4 && switchState === null; attempt += 1) {
+    if (attempt > 0) {
+      await dismissOverlays()
+      await sleep(700)
+    }
+    openSettings = await evaluate(clickSettings)
+    await sleep(2500)
     switchState = await evaluate(findSwitch)
+    if (switchState === null) {
+      await evaluate(clickGeneral)
+      await sleep(1500)
+      switchState = await evaluate(findSwitch)
+    }
   }
   report('the Settings row exposes the global-font switch', switchState !== null, `settings trigger=${openSettings} state=${JSON.stringify(switchState)}`)
   report('the row reports the layer as on', switchState !== null && switchState.checked === 'true')

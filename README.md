@@ -82,8 +82,9 @@ global font stack). It does not restyle the shell: an earlier build also
 carried a glassmorphism layer, a pastel-glow layer, component-level accent
 rules and an npm update checker — all four were removed so DSH's shipped
 design (radii, shadows, translucency, spacing, layout) stays exactly as it
-is. The only stylesheet the browser half injects is the font sheet, whose
-sole declarations are `font-family` values and the five shell font tokens.
+is. The only stylesheet the browser half installs is the font sheet — a
+constructed `CSSStyleSheet`, so nothing is injected into `<head>` — whose sole
+declarations are `font-family` values and the five shell font tokens.
 
 ## Previews
 
@@ -181,17 +182,32 @@ defaults** puts the two names above back. The block also shows:
 - **Preview** — sample text drawn in the resulting stack.
 - **Font stack** — the exact generated `font-family` value.
 
-How it is applied — two layers, both gated on one
+How it is applied — the layer is installed through the CSSOM, not as an
+injected `<style>` element, and everything is gated on one
 `html[data-dsh-font="on"]` attribute, so the switch is a single flip with no
 stylesheet churn:
 
-1. **token layer** — the shell's own family variables (`--dsw-font-family`,
+1. **inline tokens** — the shell's own family variables (`--dsw-font-family`,
    `--dsw-font-family-brand`, `--ds-font-family-code`, plus `--dsw-font` and
-   `--dsw-font-mono` for the document previews) are overridden with
-   `!important`, which reaches everything the shell builds from a `font:`
-   shorthand — including the theme presenter's inline token writes;
-2. **enforcement layer** — every element gets `font-family: … !important`,
-   which catches the components that hard-code a family or set one inline.
+   `--dsw-font-mono` for the document previews) are written on `<html>` and
+   `<body>` as inline `!important` custom properties. Inline custom
+   properties inherit into shadow trees and outrank both the shell's
+   stylesheets and the theme presenter's own inline token writes, so
+   everything the shell builds from a `font:` shorthand follows them; a small
+   mutation watcher takes the properties back if the presenter rewrites them
+   while repainting a theme;
+2. **enforcement** — one constructed stylesheet
+   (`document.adoptedStyleSheets`) carries the same token rules plus
+   `font-family: … !important` on every element, at a specificity above any
+   class- or id-level rule, which catches the components that hard-code a
+   family or set one inline. It is adopted into every shadow root present in
+   the document as well.
+
+Both channels are CSSOM writes. Unlike a `<style>` element they are not
+covered by `style-src`, so a window that refuses inline styles — which leaves
+an element-based version silently inert while the palette still works —
+cannot drop the font. Where constructable stylesheets are unavailable, the
+plugin falls back to that one `<style>` element.
 
 SVG, canvas, images, video, iframes and pdf.js's text layer keep their own
 fonts: they draw geometry rather than typography, and the PDF text layer has
@@ -223,6 +239,21 @@ Re-run the install command (it fetches the newest release), or `git pull` if
 you run the repo from a checkout. Then restart `dsh web`. The plugin itself
 makes no network requests, so there is no in-app update button.
 
+**Q: The palette works but the font did not change.**
+
+Read the **Local check** badges in the Settings row first: if the primary name
+shows *not detected*, this machine does not register that family — type one it
+does (on Windows the Maple Mono package registers
+`Maple Mono Normal NF CN`; the bare `Maple Mono` often does not exist).
+
+If the primary really is installed and still nothing changes, the window is
+most likely still running an older plugin bundle: the bundle is only fetched
+when the page loads, so **press Ctrl+R once** (your session and history are
+kept). A DSH Desktop window cannot be attached to a debugger, so every apply
+also writes the layer's own state to
+`localStorage["dsh-catppuccin:font-diag"]`; `tools/app-check.ps1` reads that
+report back out of the Desktop window when something needs diagnosing.
+
 ## How it works
 
 The theme definitions are generated from the official
@@ -236,13 +267,18 @@ browser bundle `lib/client.js`. The dsh-TUI themes come from
 `scripts/gen-tui-themes.mjs`.
 
 The global font layer needs no generation step: it is hand-written in
-`lib/client.tpl.js` (`buildFontCss` / `buildFontStack`) and flows into the
-bundle with the rest of the template, and it is the only stylesheet the
-browser half injects — the color half works purely through the runtime's
-token tables. An earlier build also shipped a glass sheet, a glow sheet,
-surface-tint rules and an update-check route; all of that is gone, and the
-client sweeps the leftover html attributes, seam markers and localStorage
-keys once, so a session the old bundle already touched comes back clean.
+`lib/client.tpl.js` (`buildFontCss` / `buildFontStack` / `applyFontState`) and
+flows into the bundle with the rest of the template. It is the browser half's
+only stylesheet, and it is installed as a constructed `CSSStyleSheet` plus
+inline `:root` tokens rather than an injected `<style>` element, because the
+Desktop window is the target and there is no debugger channel into it — the
+layer is deliberately built out of the channels that are outside `style-src`
+and outside the document's own stylesheet order. The color half works purely
+through the runtime's token tables. An earlier build also shipped a glass
+sheet, a glow sheet, surface-tint rules and an update-check route; all of that
+is gone, and the client sweeps the leftover html attributes, seam markers and
+localStorage keys once, so a session the old bundle already touched comes back
+clean.
 Two verifiers guard the result:
 
 ```sh
@@ -251,15 +287,24 @@ node tools/verify-gui.mjs  # real GUI: headless Edge + the live session cookie
 ```
 
 `tools/verify.mjs` executes the generated client bundle against a fake DOM and
-cordis context — boot, the two CSS layers, the artifact-level "minimal
-surface" checks (one `<style>`, font-only declarations, no shadow/gradient/
-blur anywhere), the inject face, persistence, host-state hydration, the legacy
-residue sweep, the row's component tree and the host route round-trip.
+cordis context — boot, every font delivery channel (constructed sheet, inline
+tokens, the presenter-rewrite watcher, the shadow-root sweep, a shell that
+refuses inline styles), the artifact-level "minimal surface" checks (font-only
+declarations, no shadow/gradient/blur anywhere), the inject face, persistence,
+host-state hydration, the legacy residue sweep, the row's component tree and
+the host route round-trip.
 `tools/verify-gui.mjs` drives the running GUI, reads the computed font of real
 UI nodes, checks the installed face with canvas metrics, verifies that no
 glass/glow gate or effect stylesheet survives in the live DOM, and toggles the
 Settings row switch. Neither touches npm, and neither one talks to the network
 beyond the local GUI.
+
+Inside DSH Desktop the window cannot be attached to a debugger, so the layer
+also reports its own view of itself (gate, sheet, inline tokens, computed
+families, install probes) to `localStorage["dsh-catppuccin:font-diag"]` on every
+apply. `tools/app-check.ps1` reads that report out of the Desktop window's
+Local Storage log and captures the window, which is how a Desktop-only
+regression gets diagnosed.
 
 ## 💝 Thanks to
 

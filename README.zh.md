@@ -69,8 +69,9 @@
 这个插件只做两件事：**上色**（四套色板注册进内置主题系统）和**换字体**
 （一条全局字体栈）。它不改外壳设计：早期版本还带玻璃拟态层、粉彩光效层、
 组件级染色规则和 npm 更新检查，这四项已全部删除，DSH 原本的设计
-（圆角、阴影、半透明、间距、布局）原样保留。浏览器端唯一注入的样式表就是
-字体表，里面只有 `font-family` 取值和外壳的五个字体 token。
+（圆角、阴影、半透明、间距、布局）原样保留。浏览器端唯一安装的样式表就是
+字体表——一张构造 `CSSStyleSheet`，不会往 `<head>` 里插任何东西——
+里面只有 `font-family` 取值和外壳的五个字体 token。
 
 ## 预览
 
@@ -163,16 +164,24 @@ dsh web
 - **字体预览**——用生成的字体栈渲染的示例文字。
 - **字体栈**——最终生成的完整 `font-family` 值。
 
-生效方式分两层，都用同一个 `html[data-dsh-font="on"]` 属性开关控制，
-所以开关只是一次属性翻转，不重写样式表：
+生效方式走 CSSOM，而不是注入 `<style>` 元素；两层都由同一个
+`html[data-dsh-font="on"]` 属性开关控制，所以开关只是一次属性翻转，不重写样式表：
 
-1. **token 层**——覆盖外壳自己的字体变量（`--dsw-font-family`、
+1. **内联 token 层**——把外壳自己的字体变量（`--dsw-font-family`、
    `--dsw-font-family-brand`、`--ds-font-family-code`，以及文档预览用的
-   `--dsw-font` 和 `--dsw-font-mono`），并带 `!important`，
-   这样外壳用 `font:` 简写拼出来的一切（包括主题器写在 body 内联样式上的 token）
-   都会跟随；
-2. **强制层**——给每个元素加 `font-family: … !important`，
-   兜住那些写死字体族或内联设置字体的组件。
+   `--dsw-font`、`--dsw-font-mono`）以 `<html>` 和 `<body>` 上的内联
+   `!important` 自定义属性写入。内联自定义属性会继承进 shadow tree，
+   并且优先于外壳样式表和主题呈现器自己写的内联 token，所以外壳用 `font:`
+   简写拼出来的一切都会跟随；如果主题重绘时把它改写回去，
+   一个小型 mutation 监听会把它抢回来；
+2. **强制层**——一张构造样式表（`document.adoptedStyleSheets`）带上同样的
+   token 规则，并对每个元素加 `font-family: … !important`，特异性高于任何
+   class/id 级规则，兜住那些写死字体族或内联设置字体的组件；
+   它同时会被适配进文档里出现的每个 shadow root。
+
+这两条通道都是 CSSOM 写入：与 `<style>` 元素不同，它们不受 `style-src` 管辖，
+所以即使窗口拒绝内联样式——那会让基于元素的实现在配色照常生效的情况下字体静默失效——
+字体也不会掉。只有在不支持构造样式表的环境里才回退到那一个 `<style>` 元素。
 
 SVG、canvas、图片、视频、iframe 和 pdf.js 的文字层保持自己的字体：
 它们画的是图形而不是文字，而 PDF 文字层必须保留文档自身的度量，
@@ -200,6 +209,17 @@ SVG、canvas、图片、视频、iframe 和 pdf.js 的文字层保持自己的�
 重跑一次安装命令（会拉到最新版），从仓库检出运行的直接 `git pull`，
 然后重启 `dsh web`。插件自身不发起任何网络请求，所以没有应用内升级按钮。
 
+**Q：配色生效了，但字体没变？**
+
+先看设置行里的 **本机检测**：如果主字体那枚徽标是「未检测到」，
+说明这台机器没有注册这个族名，换一个实际装了的名字即可（Windows 上 Maple Mono
+安装包注册的是 `Maple Mono Normal NF CN`，裸名 `Maple Mono` 常常不存在）。
+
+如果主字体明明装了却没生效，多半是窗口还在跑旧版插件包：插件包只在页面加载时抓取，
+**按一次 Ctrl+R 刷新窗口**（会话记录不会丢）。DSH Desktop 窗口无法附加调试器，
+所以插件每次生效都会把自己的状态写进 `localStorage["dsh-catppuccin:font-diag"]`，
+用 `tools/app-check.ps1` 可以把这份报告读出来定位。
+
 ## 工作原理
 
 主题定义由官方 [catppuccin/palette](https://github.com/catppuccin/palette)
@@ -211,11 +231,14 @@ SVG、canvas、图片、视频、iframe 和 pdf.js 的文字层保持自己的�
 `scripts/gen-tui-themes.mjs` 生成。
 
 全局字体这一层不需要生成步骤：它手写在 `lib/client.tpl.js` 里
-（`buildFontCss` / `buildFontStack`），随模板一起进入 bundle，也是浏览器端
-唯一注入的样式表——上色那一半完全走主题系统自己的 token 表。早期版本还带
-玻璃样式表、光效样式表、组件染色规则和更新检查路由，现在全部删除；客户端会
-做一次残留清扫（html 属性、接缝标记、localStorage 键），所以旧版本跑过的
-会话也能回到干净状态。两个校验脚本守着结果：
+（`buildFontCss` / `buildFontStack` / `applyFontState`），随模板一起进入
+bundle。它是浏览器端唯一的样式表，而且是以构造 `CSSStyleSheet` 加 `:root`
+内联 token 安装的，不是注入 `<style>` 元素——因为目标是 DSH Desktop 窗口，
+而那个窗口没有可附加的调试通道，所以这一层刻意只使用不受 `style-src` 管辖、
+也不受文档样式表顺序影响的通道。上色那一半完全走主题系统自己的 token 表。
+早期版本还带玻璃样式表、光效样式表、组件染色规则和更新检查路由，现在全部删除；
+客户端会做一次残留清扫（html 属性、接缝标记、localStorage 键），
+所以旧版本跑过的会话也能回到干净状态。两个校验脚本守着结果：
 
 ```sh
 node tools/verify.mjs      # 离线：在假 DOM 里真实执行生成的 bundle
@@ -223,12 +246,19 @@ node tools/verify-gui.mjs  # 真机：无头 Edge + 本机会话 cookie
 ```
 
 `tools/verify.mjs` 在假 DOM 与假 cordis 上下文里跑生成的客户端 bundle——
-启动、两层 CSS、产物级「最小面」检查（只有一个 `<style>`、只声明字体、
-全产物无阴影 / 渐变 / 模糊）、注入面、持久化、宿主状态水合、旧残留清扫、
-设置行的组件树、宿主路由往返；`tools/verify-gui.mjs` 驱动正在运行的 GUI，
-读取真实 UI 节点的计算字体、用 canvas 度量确认真装了字形，确认线上 DOM 里
-没有玻璃 / 光效开关和效果样式表，并点掉再点开设置行里的开关。
+启动、每条字体投递通道（构造样式表、内联 token、主题改写监听、
+shadow root 适配、拒绝内联样式的外壳）、产物级「最小面」检查
+（只声明字体、全产物无阴影 / 渐变 / 模糊）、注入面、持久化、宿主状态水合、
+旧残留清扫、设置行的组件树、宿主路由往返；`tools/verify-gui.mjs`
+驱动正在运行的 GUI，读取真实 UI 节点的计算字体、用 canvas 度量确认真装了字形，
+确认线上 DOM 里没有玻璃 / 光效开关和效果样式表，并点掉再点开设置行里的开关。
 两者都不访问外网（只连本机 GUI）。
+
+DSH Desktop 窗口无法附加调试器，所以这一层每次生效都会把自己的状态
+（开关、样式表、内联 token、各节点的计算字体、安装探测）写进
+`localStorage["dsh-catppuccin:font-diag"]`。`tools/app-check.ps1`
+从 Desktop 窗口的 Local Storage 日志里读出这份报告并抓取窗口截图，
+Desktop 专有的回归就是这样定位的。
 
 ## 💝 致谢
 
