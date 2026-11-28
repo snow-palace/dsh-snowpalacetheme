@@ -117,6 +117,10 @@ From GitHub (recommended — always the latest):
 dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme
 ```
 
+> 🔁 Coming from `dsh-catppuccin`? Remove the old package first so two theme
+> plugins do not both own the font layer:
+> `dsh plugin --profile web remove dsh-catppuccin`.
+
 Pin a release or commit when you want a reproducible install:
 
 ```sh

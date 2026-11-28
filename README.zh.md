@@ -102,6 +102,9 @@
 dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme
 ```
 
+> 🔁 从 `dsh-catppuccin` 迁移？先移除旧包，避免两个主题插件同时接管字体层：
+> `dsh plugin --profile web remove dsh-catppuccin`。
+
 需要可复现的版本时固定 tag 或 commit：
 
 ```sh
