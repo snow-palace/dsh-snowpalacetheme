@@ -58,6 +58,7 @@
   },
   "scripts": {
     "generate": "node scripts/gen-themes.mjs",
+    "test": "node --test tests/client.test.mjs",
     "verify": "node tools/verify.mjs",
     "verify:gui": "node tools/verify-gui.mjs"
   }
