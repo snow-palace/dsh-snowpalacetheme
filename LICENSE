@@ -1,8 +1,7 @@
 MIT License
 
 Copyright (c) 2026 Snow Palace contributors
-Portions copyright (c) 2026 dsh-catppuccin contributors
-(https://github.com/zhijun-dai/Catppuccin-dsh-theme)
+Copyright (c) 2026 dsh-catppuccin contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -21,9 +20,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-The Catppuccin color palette is sourced from catppuccin/palette
-(https://github.com/catppuccin/palette), MIT licensed, (c) Catppuccin
-contributors.

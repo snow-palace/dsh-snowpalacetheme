@@ -1,0 +1,18 @@
+# Notice
+
+Snow Palace for DeepSeek Harness is distributed under the MIT license; see
+[LICENSE](LICENSE).
+
+## Upstream
+
+This project grew out of
+[dsh-catppuccin](https://github.com/zhijun-dai/Catppuccin-dsh-theme) by
+zhijun-dai and contributors, which is also MIT licensed. The original
+copyright notice is retained in [LICENSE](LICENSE).
+
+## Palette
+
+The four starter palettes use colors from the
+[Catppuccin](https://github.com/catppuccin/catppuccin) palette, sourced from
+[catppuccin/palette](https://github.com/catppuccin/palette), MIT licensed,
+copyright Catppuccin contributors.
