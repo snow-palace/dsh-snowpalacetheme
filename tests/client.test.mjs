@@ -7,7 +7,7 @@ const root = new URL('../', import.meta.url)
 const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'))
 const source = readFileSync(new URL('lib/client.js', root), 'utf8')
 const storageKey = 'dsh-snowpalacetheme:skin'
-const flavors = ['latte', 'frappe', 'macchiato', 'mocha'].map((name) => `snowpalace-${name}`)
+const flavors = ['latte', 'frappe', 'macchiato', 'mocha', 'dracula', 'dracula-light'].map((name) => `snowpalace-${name}`)
 
 function loadBundle(code, modules, globals = {}) {
   let entry

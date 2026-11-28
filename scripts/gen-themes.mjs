@@ -5,7 +5,13 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const palette = JSON.parse(readFileSync(join(root, 'palette', 'palette.json'), 'utf8'))
+// Catppuccin supplies the original four starter palettes; the Dracula file
+// adds the official dark/light pair (Alucard is the light variant) using the
+// same 26-role shape so one token map serves every flavor.
+const palette = {
+  ...JSON.parse(readFileSync(join(root, 'palette', 'palette.json'), 'utf8')),
+  ...JSON.parse(readFileSync(join(root, 'palette', 'dracula.json'), 'utf8')),
+}
 
 const hexToRgb = (hex) => {
   const value = hex.replace('#', '')
@@ -70,6 +76,12 @@ const TOKEN_MAPS = {
     // caption — that hint included — read as bright as body text.
     '--dsw-alias-label-caption': 'overlay2',
     '--dsw-alias-label-dimmed': 'subtext1',
+    // The agent's live "Deep diving" label and its sweep pass light through
+    // bare blue static tokens in the stock alias layer. Pin both to the
+    // active accent so no flavor leaks the stock blue.
+    '--dsw-alias-label-deep-diving': 'mauve',
+    '--dsw-alias-label-deep-diving-shimmer': 'pink',
+    '--dsw-alias-state-idle-primary': 'mauve',
     '--dsw-alias-brand-primary': 'mauve',
     '--dsw-alias-brand-text': 'crust',
     '--dsw-alias-button-primary-hover': 'lavender',
@@ -141,6 +153,7 @@ const TOKEN_MAPS = {
     '--dsw-alias-label-primary-bluish': 'text',
     '--dsw-alias-label-primary-dimmed': 'subtext0',
     '--dsw-alias-label-primary-foreground': 'crust',
+    '--dsw-alias-label-on-color': 'crust',
     '--dsw-alias-label-primary-inverted': 'surface0',
     '--shiki-foreground': 'text',
     '--shiki-background': 'mantle',
@@ -195,6 +208,12 @@ const TOKEN_MAPS = {
     // stay dimmer than tertiary, or the empty-input hint reads as body text.
     '--dsw-alias-label-caption': 'overlay2',
     '--dsw-alias-label-dimmed': 'subtext1',
+    // The agent's live "Deep diving" label and its sweep pass light through
+    // bare blue static tokens in the stock alias layer. Pin both to the
+    // active accent so no flavor leaks the stock blue.
+    '--dsw-alias-label-deep-diving': 'mauve',
+    '--dsw-alias-label-deep-diving-shimmer': 'pink',
+    '--dsw-alias-state-idle-primary': 'mauve',
     '--dsw-alias-brand-primary': 'mauve',
     '--dsw-alias-brand-text': 'base',
     '--dsw-alias-button-primary-hover': 'lavender',
@@ -264,6 +283,7 @@ const TOKEN_MAPS = {
     '--dsw-alias-label-primary-bluish': 'text',
     '--dsw-alias-label-primary-dimmed': 'subtext0',
     '--dsw-alias-label-primary-foreground': 'base',
+    '--dsw-alias-label-on-color': 'base',
     '--dsw-alias-label-primary-inverted': 'base',
     '--shiki-foreground': 'text',
     '--shiki-background': 'mantle',
@@ -287,7 +307,28 @@ const FLAVORS = [
   { key: 'frappe', id: 'snowpalace-frappe', colorScheme: 'dark' },
   { key: 'macchiato', id: 'snowpalace-macchiato', colorScheme: 'dark' },
   { key: 'mocha', id: 'snowpalace-mocha', colorScheme: 'dark' },
+  { key: 'dracula', id: 'snowpalace-dracula', colorScheme: 'dark' },
+  { key: 'dracula-light', id: 'snowpalace-dracula-light', colorScheme: 'light' },
 ]
+
+// Dracula's official syntax roles differ from Catppuccin's (for example its
+// functions are green and strings yellow). Keep the shared alias map generic
+// and apply these only to the Dracula pair.
+const DRACULA_SYNTAX = {
+  '--shiki-token-keyword': 'pink',
+  '--shiki-token-function': 'green',
+  '--shiki-token-constant': 'peach',
+  '--shiki-token-string': 'yellow',
+  '--shiki-token-string-expression': 'yellow',
+  '--shiki-token-parameter': 'peach',
+  '--shiki-token-comment': 'overlay2',
+  '--shiki-token-punctuation': 'subtext0',
+  '--shiki-token-link': 'blue',
+  '--shiki-token-inserted': 'green',
+  '--shiki-token-deleted': 'red',
+  '--shiki-token-changed': 'peach',
+}
+const FLAVOR_SYNTAX = { dracula: DRACULA_SYNTAX, 'dracula-light': DRACULA_SYNTAX }
 
 // Static color ladder plans: the official --dsw-static-* steps mapped onto
 // the Catppuccin ramp. `neutral` covers neutral-bluish / neutral (00 =
@@ -337,6 +378,7 @@ const STATIC_LADDERS = {
     green: { '100': ['green', 'text', 30], '400': ['green', 'base', 75], '500': 'green', '900': ['green', 'base', 35] },
     red: { '50': ['red', 'text', 40], '100': ['red', 'text', 25], '400': ['red', 'base', 75], '500': 'red', '600': ['red', 'base', 65], '900': ['red', 'base', 35] },
     amber: { '100': ['yellow', 'text', 30], '400': ['yellow', 'base', 85], '500': 'peach', '600': 'peach', '900': ['peach', 'base', 40] },
+    violet: { '400': 'mauve', '600': ['mauve', 'base', 60] },
   },
   light: {
     neutral: {
@@ -377,6 +419,7 @@ const STATIC_LADDERS = {
     green: { '100': ['green', 'base', 35], '400': ['green', 'base', 80], '500': 'green', '900': ['green', 'text', 35] },
     red: { '50': ['red', 'base', 45], '100': ['red', 'base', 28], '400': ['red', 'base', 78], '500': 'red', '600': ['red', 'text', 68], '900': ['red', 'text', 35] },
     amber: { '100': ['yellow', 'base', 35], '400': ['yellow', 'base', 88], '500': 'peach', '600': 'peach', '900': ['peach', 'text', 40] },
+    violet: { '400': 'mauve', '600': ['mauve', 'text', 50] },
   },
 }
 
@@ -400,20 +443,27 @@ const buildStaticTokens = (colors, scheme) => {
   return tokens
 }
 
-const buildTokens = (colors, scheme) => {
+const resolveMapping = (mapping, colors) => {
+  if (typeof mapping === 'string') {
+    return colors[mapping] ? colors[mapping].hex : mapping
+  }
+  if ('mix' in mapping) {
+    const [a, b] = mapping.mix
+    return mixHex(colors[a].hex, colors[b].hex, mapping.t)
+  }
+  return rgba(colors[mapping.color].hex, mapping.alpha)
+}
+
+const buildTokens = (colors, scheme, syntax = {}) => {
   const tokens = {}
   // Static ladder first; explicit TOKEN_MAPS entries (e.g. the mauve pins for
   // blue-450/500) win over generated ladder steps.
   Object.assign(tokens, buildStaticTokens(colors, scheme))
   for (const [token, mapping] of Object.entries(TOKEN_MAPS[scheme])) {
-    if (typeof mapping === 'string') {
-      tokens[token] = colors[mapping] ? colors[mapping].hex : mapping
-    } else if ('mix' in mapping) {
-      const [a, b] = mapping.mix
-      tokens[token] = mixHex(colors[a].hex, colors[b].hex, mapping.t)
-    } else {
-      tokens[token] = rgba(colors[mapping.color].hex, mapping.alpha)
-    }
+    tokens[token] = resolveMapping(mapping, colors)
+  }
+  for (const [token, mapping] of Object.entries(syntax)) {
+    tokens[token] = resolveMapping(mapping, colors)
   }
   return tokens
 }
@@ -424,7 +474,7 @@ const skins = FLAVORS.map(({ key, id, colorScheme }) => {
     id,
     name: `Snow Palace ${palette[key].name.replace(/^Catppuccin /, '')}`,
     colorScheme,
-    tokens: buildTokens(colors, colorScheme),
+    tokens: buildTokens(colors, colorScheme, FLAVOR_SYNTAX[key]),
   }
   writeFileSync(
     join(root, 'themes', `${id}.json`),

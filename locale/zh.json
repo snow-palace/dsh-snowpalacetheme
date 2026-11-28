@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Snow Palace 主题",
-    "description": "在 设置 → 通用 中加入四套 Snow Palace 初始配色——Latte、Frappé、Macchiato、Mocha——以及一个覆盖全部界面文字的全局字体开关。只改颜色和字体，DSH 内置的布局、圆角、阴影与间距保持原样；切回“默认”或关闭字体开关即可完全恢复内置外观。字体必须已安装在这台电脑上，浏览器不会自带字形。"
+    "description": "在 设置 → 通用 中加入六套 Snow Palace 初始配色——Latte、Frappé、Macchiato、Mocha、Dracula、Dracula 亮色——以及一个覆盖全部界面文字的全局字体开关。只改颜色和字体，DSH 内置的布局、圆角、阴影与间距保持原样；切回“默认”或关闭字体开关即可完全恢复内置外观。字体必须已安装在这台电脑上，浏览器不会自带字形。"
   }
 }

@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-	<img src="assets/preview.webp" width="100%" alt="The four Snow Palace starter palettes in DeepSeek Harness"/>
+	<img src="assets/preview.webp" width="100%" alt="The six Snow Palace starter palettes in DeepSeek Harness"/>
 </p>
 
 ## Table of Contents
@@ -37,19 +37,23 @@
 package that covers the **Web GUI** (`dsh web`), **DSH Desktop** and
 **dsh-TUI**:
 
-- **Web / Desktop**: four starter palettes — **Latte**, **Frappé**,
-  **Macchiato**, **Mocha** — registered into the built-in theme runtime, plus
-  one global font layer for every piece of UI text.
-- **dsh-TUI**: the same four themes are synced into
+- **Web / Desktop**: six starter palettes — **Latte**, **Frappé**,
+  **Macchiato**, **Mocha**, **Dracula** and **Dracula Light** — registered
+  into the built-in theme runtime, plus one global font layer for every piece
+  of UI text.
+- **dsh-TUI**: the same six themes are synced into
   `~/.dsh-tui/themes/` on install and on every start.
 
-The starter palettes are built from the official
+The first four starters are built from the official
 [Catppuccin](https://github.com/catppuccin/catppuccin) 26-color palette; the
-plugin itself is independent and is where Snow Palace will keep growing new
-color schemes. The palette picker sits on the same level as the built-in
-light / dark / system choices, in **Settings → General**. Your choice is saved
-automatically and restored on restart; switching back to **Default** restores
-the built-in appearance pixel-perfectly.
+Dracula pair uses the official
+[Dracula specification](https://draculatheme.com/spec) colors, with **Dracula
+Light** being Dracula's Alucard light palette. The plugin itself is independent
+and is where Snow Palace will keep growing new color schemes. The palette
+picker sits on the same level as the built-in light / dark / system choices,
+in **Settings → General**. Your choice is saved automatically and restored on
+restart; switching back to **Default** restores the built-in appearance
+pixel-perfectly.
 
 ## Features
 
@@ -57,7 +61,7 @@ the built-in appearance pixel-perfectly.
   (or a mix of its colors); the default DeepSeek blue-gray never shows
   through. The palette travels through the theme runtime's own token surface,
   so each element DSH colors from a token follows the selected scheme.
-- 💻 **dsh-TUI themes** — one install command drops the four themes into your
+- 💻 **dsh-TUI themes** — one install command drops the six themes into your
   terminal client; they auto-sync on every start. See
   [Install · dsh-TUI](#dsh-tui-terminal-themes).
 - 🔤 **Global font** — one editable family stack for every piece of text in
@@ -76,7 +80,7 @@ the built-in appearance pixel-perfectly.
 
 ## Scope
 
-The plugin deliberately ships two features: it **recolors** (four starter
+The plugin deliberately ships two features: it **recolors** (six starter
 palettes registered into the built-in theme runtime) and it **retypes** (one
 global font stack). It does not restyle the shell: no glassmorphism, no glow
 layer, no component-level accent rules, no update checker. The only
@@ -86,7 +90,7 @@ declarations are `font-family` values and the five shell font tokens.
 
 ## Previews
 
-The four starter palettes in DeepSeek Harness (the headline image above is the
+The six starter palettes in DeepSeek Harness (the headline image above is the
 composite; each palette below in full):
 
 <details>
@@ -104,6 +108,14 @@ composite; each palette below in full):
 <details>
 <summary>🌿 Mocha</summary>
 <img src="assets/mocha.webp"/>
+</details>
+<details>
+<summary>🧛 Dracula</summary>
+<img src="assets/dracula.webp"/>
+</details>
+<details>
+<summary>🧛 Dracula Light</summary>
+<img src="assets/dracula-light.webp"/>
 </details>
 
 ## Install
@@ -124,7 +136,7 @@ dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme
 Pin a release or commit when you want a reproducible install:
 
 ```sh
-dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.1.1
+dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.2.0
 ```
 
 For DSH Desktop, target the desktop profile:
@@ -141,14 +153,15 @@ dsh web
 
 ### dsh-TUI (terminal themes)
 
-The same package also syncs the four themes into your dsh-TUI. Install into
+The same package also syncs the six themes into your dsh-TUI. Install into
 the TUI profile and they land on the first start:
 
 ```sh
 dsh plugin --profile tui add github:snow-palace/dsh-snowpalacetheme
 ```
 
-Then pick a theme inside the TUI: `/theme snowpalace-mocha`.
+Then pick a theme inside the TUI: `/theme snowpalace-mocha`, or
+`/theme snowpalace-dracula` / `/theme snowpalace-dracula-light`.
 
 > 💡 Installed into a web/desktop profile of a user who also runs dsh-TUI,
 > the themes stay in sync on every web start — no second install needed.
@@ -156,7 +169,7 @@ Then pick a theme inside the TUI: `/theme snowpalace-mocha`.
 
 ## Usage
 
-Open the web UI, go to **Settings → General**, and pick one of the four
+Open the web UI, go to **Settings → General**, and pick one of the six
 starter palettes (or **Default** to follow the built-in appearance). The
 choice is saved per browser and restored at boot.
 
@@ -259,14 +272,19 @@ that report back out of the Desktop window when something needs diagnosing.
 
 ## How it works
 
-The starter palettes are generated from the official
+The starter palettes are generated from two canonical sources: the official
 [catppuccin/palette](https://github.com/catppuccin/palette) `palette.json`
-(never hand-edited). `scripts/gen-themes.mjs` maps the 26 Catppuccin colors
-per palette onto the `--dsw-alias-*` token directory from DSH's
+for the four Catppuccin flavors, and `palette/dracula.json` (built from the
+official [Dracula specification](https://draculatheme.com/spec)) for the
+Dracula pair. Never hand-edited theme JSONs. `scripts/gen-themes.mjs` maps the
+26 colors per palette onto the `--dsw-alias-*` token directory from DSH's
 `@deepseek-ai/dsh-client-ui-theme` stylesheets (including the `--shiki-*`
-syntax palette and the leaked `--dsw-static-deepseek-*` static colors),
-writes the per-palette token tables to `themes/`, and embeds them into the
-browser bundle `lib/client.js`. The dsh-TUI themes come from
+syntax palette and the leaked `--dsw-static-*` static colors), writes the
+per-palette token tables to `themes/`, and embeds them into the browser bundle
+`lib/client.js`. It also pins the agent's **Deep diving** label/shimmer to the
+active accent and covers the remaining stock state-dot and chart-ramp tokens,
+so the working animation, dialogs and decision controls follow the palette
+instead of leaking the default blues. The dsh-TUI themes come from
 `scripts/gen-tui-themes.mjs`.
 
 The global font layer needs no generation step: it is hand-written in
@@ -315,8 +333,10 @@ gets diagnosed.
 - [zhijun-dai](https://github.com/zhijun-dai) — the original
   [dsh-catppuccin](https://github.com/zhijun-dai/Catppuccin-dsh-theme) this
   project grew out of
-- [Catppuccin](https://github.com/catppuccin) — the starter palette and its
-  official color data
+- [Catppuccin](https://github.com/catppuccin) — the four pastel starter
+  palettes and their official color data
+- [Dracula](https://draculatheme.com) — the Dracula dark palette and the
+  Alucard light palette used for Dracula Light
 - [KinGao294/dsh-skin](https://github.com/KinGao294/dsh-skin) — the reference
   theme plugin this port is modeled on
 - [DeepSeek](https://github.com/deepseek-ai)

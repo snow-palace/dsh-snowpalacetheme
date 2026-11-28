@@ -20,9 +20,11 @@ Thanks for considering contributing to Snow Palace for DeepSeek Harness!
 
 ## Theme colors
 
-The four starter palettes are generated from the official
+The four Catppuccin starter palettes are generated from the official
 [catppuccin/palette](https://github.com/catppuccin/palette) `palette.json`
-(check it in under `palette/palette.json`). The Catppuccin color →
+(check it in under `palette/palette.json`). The Dracula pair is generated from
+`palette/dracula.json`, which follows the official
+[Dracula specification](https://draculatheme.com/spec). The color →
 `--dsw-alias-*` token mapping lives in `scripts/gen-themes.mjs`. To change a
 color assignment, edit the mapping there and re-run the script — never edit
 `themes/*.json` or the token tables in `lib/client.js` by hand.
@@ -37,15 +39,18 @@ should carry it too, to `scripts/gen-tui-themes.mjs`.
 - Keep the browser bundle (`lib/client.js`) in the same hand-written
   `window.__ModuleLoader__` CJS format as the shipped ui-* packages; no build
   step required.
-- Follow the Catppuccin [style guide](https://github.com/catppuccin/catppuccin)
-  for palette-related naming and color choices.
+- Follow the [Catppuccin style guide](https://github.com/catppuccin/catppuccin)
+  for the four Catppuccin palettes and the
+  [Dracula specification](https://draculatheme.com/spec) for the Dracula pair.
 - Keep the plugin's two-feature scope: colors and fonts only. Do not add
   component CSS, layout changes, glass/glow effects, or network calls.
 
 ## Attribution
 
-The four starter palettes come from Catppuccin (MIT). This project grew out
-of [zhijun-dai/dsh-catppuccin](https://github.com/zhijun-dai/Catppuccin-dsh-theme)
+The four Catppuccin starter palettes come from Catppuccin (MIT); the Dracula
+pair uses the Dracula specification (MIT), including the Alucard light
+palette. This project grew out of
+[zhijun-dai/dsh-catppuccin](https://github.com/zhijun-dai/Catppuccin-dsh-theme)
 (MIT). Keep the LICENSE notices and the README credits when redistributing.
 
 ## License

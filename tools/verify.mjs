@@ -426,9 +426,65 @@ report('gen-themes.mjs regenerates lib/client.js', existsSync(clientPath) && fir
 execFileSync(process.execPath, ['--check', clientPath], { cwd: root })
 report('lib/client.js parses as a script', true)
 
+console.log('\n— palette catalog')
+const expectedSkins = [
+  ['snowpalace-latte', 'Snow Palace Latte', 'light'],
+  ['snowpalace-frappe', 'Snow Palace Frappé', 'dark'],
+  ['snowpalace-macchiato', 'Snow Palace Macchiato', 'dark'],
+  ['snowpalace-mocha', 'Snow Palace Mocha', 'dark'],
+  ['snowpalace-dracula', 'Snow Palace Dracula', 'dark'],
+  ['snowpalace-dracula-light', 'Snow Palace Dracula Light', 'light'],
+]
+const skins = expectedSkins.map(([id]) => JSON.parse(readFileSync(join(root, 'themes', `${id}.json`), 'utf8')))
+report('ships the four Catppuccin starters plus the Dracula dark/light pair', skins.map(({ id }) => id).join(',') === expectedSkins.map(([id]) => id).join(','), skins.map(({ id }) => id).join(','))
+report('skin names and schemes are the expected ones', skins.every((skin, index) => skin.name === expectedSkins[index][1] && skin.colorScheme === expectedSkins[index][2]), skins.map(({ name }) => name).join(' | '))
+report('every skin covers the stock state-idle token', skins.every(({ tokens }) => typeof tokens['--dsw-alias-state-idle-primary'] === 'string'))
+
+const hexLuminance = (hex) => {
+  const value = hex.replace('#', '').slice(0, 6)
+  const channels = [0, 2, 4].map((index) => parseInt(value.slice(index, index + 2), 16) / 255)
+  const linear = channels.map((channel) => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+}
+const contrast = (a, b) => {
+  if (typeof a !== 'string' || typeof b !== 'string' || !a.startsWith('#') || !b.startsWith('#')) return 0
+  const first = hexLuminance(a)
+  const second = hexLuminance(b)
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05)
+}
+
+const contrastReport = skins.map(({ id, tokens }) => ({
+  id,
+  primaryInput: contrast(tokens['--dsw-alias-label-primary'], tokens['--dsw-specific-input-major']),
+  buttonLabel: contrast(tokens['--dsw-alias-label-primary-foreground'], tokens['--dsw-alias-button-info-fill']),
+  overlay: contrast(tokens['--dsw-alias-label-primary'], tokens['--dsw-alias-bg-overlay']),
+}))
+report('decision-dialog body text stays readable on the input surface', contrastReport.every(({ primaryInput }) => primaryInput >= 4.5), contrastReport.map(({ id, primaryInput }) => `${id}=${primaryInput.toFixed(2)}`).join(' '))
+report('selected-option and primary-button labels stay readable on the accent', contrastReport.every(({ buttonLabel }) => buttonLabel >= 4.5), contrastReport.map(({ id, buttonLabel }) => `${id}=${buttonLabel.toFixed(2)}`).join(' '))
+report('dialog text stays readable on the overlay surface', contrastReport.every(({ overlay }) => overlay >= 4.5), contrastReport.map(({ id, overlay }) => `${id}=${overlay.toFixed(2)}`).join(' '))
+
+const deepDiving = skins.map(({ id, tokens }) => ({
+  id,
+  text: tokens['--dsw-alias-label-deep-diving'],
+  shimmer: tokens['--dsw-alias-label-deep-diving-shimmer'],
+  brand: tokens['--dsw-alias-brand-primary'],
+  pink: tokens['--dsw-ctp-pink'],
+}))
+report('the live Deep diving label follows each skin brand color', deepDiving.every(({ text, brand }) => text === brand), deepDiving.map(({ id, text }) => `${id}=${text}`).join(' '))
+report('the Deep diving sweep follows each skin pink accent (no stock blue)', deepDiving.every(({ shimmer, pink }) => shimmer === pink), deepDiving.map(({ id, shimmer }) => `${id}=${shimmer}`).join(' '))
+report('the violet chart/tool ramp is themed too', skins.every(({ tokens }) => tokens['--dsw-static-violet-400'] === tokens['--dsw-alias-brand-primary'] && typeof tokens['--dsw-static-violet-600'] === 'string'))
+
 const template = readFileSync(templatePath, 'utf8')
 report('template no longer carries the __SKINS__ placeholder', !readFileSync(clientPath, 'utf8').includes('__SKINS__'))
 report('template declares the font defaults', template.includes('const FONT_DEFAULT_PRIMARY = "JetBrains Maple Mono"') && template.includes('const FONT_DEFAULT_FALLBACK = "Maple Mono"'))
+
+console.log('\n— dsh-TUI artifact')
+execFileSync(process.execPath, [join(root, 'scripts', 'gen-tui-themes.mjs')], { cwd: root, encoding: 'utf8' })
+const tuiIds = ['latte', 'frappe', 'macchiato', 'mocha', 'dracula', 'dracula-light']
+report('dsh-TUI theme files cover the same six palettes', tuiIds.every((id) => existsSync(join(root, 'themes', 'tui', `snowpalace-${id}.json`))), tuiIds.join(','))
+const tuiDracula = JSON.parse(readFileSync(join(root, 'themes', 'tui', 'snowpalace-dracula.json'), 'utf8'))
+const tuiDraculaLight = JSON.parse(readFileSync(join(root, 'themes', 'tui', 'snowpalace-dracula-light.json'), 'utf8'))
+report('dsh-TUI Dracula pair has the official scheme values', tuiDracula.base === 'dark' && tuiDracula.colors.text === '#f8f8f2' && tuiDraculaLight.base === 'light' && tuiDraculaLight.colors.text === '#1f1f1f', `${tuiDracula.base}/${tuiDracula.colors.text} ${tuiDraculaLight.base}/${tuiDraculaLight.colors.text}`)
 
 /** The CSS the plugin currently has resident: constructed sheet first, element fallback second. */
 function residentFontCss(bundle) {
@@ -622,9 +678,10 @@ const { zh: zhDict, en: enDict } = env.localeRegistrations[0].dictionaries
 const zhKeys = Object.keys(zhDict).sort()
 const enKeys = Object.keys(enDict).sort()
 report('zh/en key sets match', JSON.stringify(zhKeys) === JSON.stringify(enKeys), `zh=${zhKeys.length} en=${enKeys.length}`)
+report('the picker names the Dracula dark/light pair', zhDict['skin.snowpalace-dracula'] === 'Dracula' && zhDict['skin.snowpalace-dracula-light'] === 'Dracula 亮色' && enDict['skin.snowpalace-dracula'] === 'Dracula' && enDict['skin.snowpalace-dracula-light'] === 'Dracula Light')
 const fontKeys = ['skin.fontTitle', 'skin.fontDesc', 'skin.fontEnable', 'skin.fontPrimary', 'skin.fontFallback', 'skin.fontDetect', 'skin.fontInstalled', 'skin.fontMissing', 'skin.fontFallbackCovered', 'skin.fontChainHit', 'skin.fontPreview', 'skin.fontStack', 'skin.fontReset']
 report('every font string is translated in both languages', fontKeys.every((key) => Object.hasOwn(zhDict, key) && Object.hasOwn(enDict, key)))
-report('the dictionaries carry only skin + font strings', zhKeys.length === 19 && zhKeys.every((key) => key.startsWith('skin.') && !key.startsWith('skin.glass') && !key.startsWith('skin.glow') && !key.startsWith('skin.update') && key !== 'skin.checkUpdate'), zhKeys.join(','))
+report('the dictionaries carry only skin + font strings', zhKeys.length === 21 && zhKeys.every((key) => key.startsWith('skin.') && !key.startsWith('skin.glass') && !key.startsWith('skin.glow') && !key.startsWith('skin.update') && key !== 'skin.checkUpdate'), zhKeys.join(','))
 
 console.log('\n— teardown')
 for (const dispose of env.effects) if (typeof dispose === 'function') dispose()

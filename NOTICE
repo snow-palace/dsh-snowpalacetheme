@@ -12,7 +12,14 @@ copyright notice is retained in [LICENSE](LICENSE).
 
 ## Palette
 
-The four starter palettes use colors from the
+The four Catppuccin starter palettes use colors from the
 [Catppuccin](https://github.com/catppuccin/catppuccin) palette, sourced from
 [catppuccin/palette](https://github.com/catppuccin/palette), MIT licensed,
 copyright Catppuccin contributors.
+
+The **Dracula** and **Dracula Light** palettes use the official colors from the
+[Dracula specification](https://draculatheme.com/spec) (the light variant is
+Dracula's **Alucard Classic** palette). Dracula Theme is MIT licensed,
+copyright Zeno Rocha and contributors. Snow Palace derives a few supporting
+surface and muted-text shades from those canonical colors for UI use; naming
+and packaging remain Snow Palace's own.

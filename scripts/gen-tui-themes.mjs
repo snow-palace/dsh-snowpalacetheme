@@ -20,9 +20,13 @@ import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const REF = join(root, 'palette', 'palette.json')
+const DRACULA_REF = join(root, 'palette', 'dracula.json')
 const OUT_DIR = join(root, 'themes', 'tui')
 
-const catppuccin = JSON.parse(readFileSync(REF, 'utf8'))
+const palettes = {
+  ...JSON.parse(readFileSync(REF, 'utf8')),
+  ...JSON.parse(readFileSync(DRACULA_REF, 'utf8')),
+}
 
 /** All keys of the dsh-TUI Theme type, in declaration order — the loader
  *  skips unknown keys, so this doubles as a guard against typos. */
@@ -72,7 +76,7 @@ function alpha(p, name, ratio) {
 
 /* ------------------------------ colour plan ------------------------------ */
 
-function buildColors(p, light) {
+function buildColors(p, light, syntax = {}) {
   const shimmer = (name) => blend(p, name, 'text', 0.3)
   const accent = 'mauve' // official Catppuccin accent; brand/interaction group
 
@@ -118,16 +122,16 @@ function buildColors(p, light) {
     // stays blue so the five tool dots remain distinguishable
     toolDotWeb: p.blue,
     toolDotTask: p.pink,
-    syntaxKeyword: p[accent],
-    syntaxString: p.green,
-    syntaxComment: p.overlay2,
-    syntaxNumber: p.peach,
-    syntaxFunction: p.blue,
-    syntaxType: p.yellow,
-    syntaxVariable: p.text,
-    syntaxOperator: p.teal,
-    syntaxPunctuation: p.overlay2,
-    syntaxConstant: p.peach,
+    syntaxKeyword: p[syntax.keyword ?? accent],
+    syntaxString: p[syntax.string ?? 'green'],
+    syntaxComment: p[syntax.comment ?? 'overlay2'],
+    syntaxNumber: p[syntax.number ?? 'peach'],
+    syntaxFunction: p[syntax.function ?? 'blue'],
+    syntaxType: p[syntax.type ?? 'yellow'],
+    syntaxVariable: p[syntax.variable ?? 'text'],
+    syntaxOperator: p[syntax.operator ?? 'teal'],
+    syntaxPunctuation: p[syntax.punctuation ?? 'overlay2'],
+    syntaxConstant: p[syntax.constant ?? 'peach'],
     red_FOR_SUBAGENTS_ONLY: p.red,
     blue_FOR_SUBAGENTS_ONLY: p.blue,
     green_FOR_SUBAGENTS_ONLY: p.green,
@@ -180,21 +184,36 @@ function buildColors(p, light) {
 
 /* --------------------------------- emit ---------------------------------- */
 
+const DRACULA_SYNTAX = {
+  keyword: 'pink',
+  string: 'yellow',
+  comment: 'overlay2',
+  number: 'peach',
+  function: 'green',
+  type: 'teal',
+  variable: 'text',
+  operator: 'pink',
+  punctuation: 'subtext0',
+  constant: 'peach',
+}
+
 const FLAVORS = [
   { id: 'latte', label: 'Latte', base: 'light' },
   { id: 'frappe', label: 'Frappé', base: 'dark' },
   { id: 'macchiato', label: 'Macchiato', base: 'dark' },
   { id: 'mocha', label: 'Mocha', base: 'dark' },
+  { id: 'dracula', label: 'Dracula', base: 'dark', syntax: DRACULA_SYNTAX },
+  { id: 'dracula-light', label: 'Dracula Light', base: 'light', syntax: DRACULA_SYNTAX },
 ]
 
 const HEX_VALUE = /^(?:#[0-9a-f]{6}(?:[0-9a-f]{2})?|)$/
 
 mkdirSync(OUT_DIR, { recursive: true })
-for (const { id, label, base } of FLAVORS) {
+for (const { id, label, base, syntax } of FLAVORS) {
   const palette = Object.fromEntries(
-    Object.entries(catppuccin[id].colors).map(([name, col]) => [name, col.hex]),
+    Object.entries(palettes[id].colors).map(([name, col]) => [name, col.hex]),
   )
-  const colors = buildColors(palette, base === 'light')
+  const colors = buildColors(palette, base === 'light', syntax)
 
   // Guard: keys exactly the dsh-TUI Theme set minus deliberately omitted
   // keys, values well-formed (the TUI loader skips bad entries per key —

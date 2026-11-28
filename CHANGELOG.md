@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.0 — 2026-11-28
+
+- Add **Dracula** (dark) and **Dracula Light** (the official Alucard light
+  palette) alongside the four Catppuccin starters. Both are registered into
+  the built-in theme runtime and synced to dsh-TUI.
+- Use Dracula's official syntax roles for the pair: pink keywords, green
+  functions, yellow strings, orange constants, cyan types/links and readable
+  comment/punctuation colors.
+- Theme the agent's live **Deep diving** label and its shimmer sweep from each
+  skin's own accent instead of the stock blue static ladder.
+- Cover the remaining stock `--dsw-alias-state-idle-primary` token and the
+  violet static chart ladder, so state dots and chart accents follow the
+  selected palette too.
+- Verify decision-dialog readability: body text on the input/overlay surfaces
+  and selected-option / primary-button labels on the accent all keep at least
+  WCAG AA contrast across the six palettes.
+- Add the Dracula pair to the picker, locale dictionaries, README previews,
+  TUI artifacts and the offline verifier.
+
 ## 0.1.1 — 2026-11-28
 
 - Remove the spurious `react` peer dependency. The client bundle already takes

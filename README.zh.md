@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-	<img src="assets/preview.webp" width="100%" alt="Snow Palace 四套初始配色下的 DeepSeek Harness"/>
+	<img src="assets/preview.webp" width="100%" alt="Snow Palace 六套初始配色下的 DeepSeek Harness"/>
 </p>
 
 ## 目录
@@ -37,21 +37,24 @@
 的主题与字体插件——一个包同时适配 **Web GUI**（`dsh web`）、**DSH Desktop**
 与 **dsh-TUI**：
 
-- **Web / 桌面端**：四套初始配色——**Latte**、**Frappé**、**Macchiato**、
-  **Mocha**——注册进内置主题系统，另有一条覆盖全部界面文字的全局字体层。
-- **dsh-TUI**：四套主题在安装时和每次启动时同步到 `~/.dsh-tui/themes/`。
+- **Web / 桌面端**：六套初始配色——**Latte**、**Frappé**、**Macchiato**、
+  **Mocha**、**Dracula**、**Dracula 亮色**——注册进内置主题系统，另有一条
+  覆盖全部界面文字的全局字体层。
+- **dsh-TUI**：六套主题在安装时和每次启动时同步到 `~/.dsh-tui/themes/`。
 
-四套初始配色取自官方 [Catppuccin](https://github.com/catppuccin/catppuccin)
-的 26 色粉彩盘；插件本身独立命名，后续会在这里继续增加新的配色方案。
-配色切换与内置浅色 / 深色 / 跟随系统平级，位于 **设置 → 通用**。选择自动保存、
-重启自动恢复；切回**默认**即逐像素还原内置外观。
+前四套取自官方 [Catppuccin](https://github.com/catppuccin/catppuccin) 的 26
+色粉彩盘；Dracula 两套取自官方
+[Dracula 规范](https://draculatheme.com/spec)，其中 **Dracula 亮色**就是
+Dracula 官方的 Alucard 浅色盘。插件本身独立命名，后续会在这里继续增加新的
+配色方案。配色切换与内置浅色 / 深色 / 跟随系统平级，位于 **设置 → 通用**。
+选择自动保存、重启自动恢复；切回**默认**即逐像素还原内置外观。
 
 ## 特性
 
 - 🎨 **完整的配色覆盖**——每个值都来自当前初始配色（或配色内混色），
   界面不会漏出默认的 DeepSeek 蓝灰。颜色走主题系统自己的 token 通道，
   凡是用 token 上色的元素都会跟着当前方案走。
-- 💻 **dsh-TUI 终端主题**——一条命令装进终端客户端，启动自动同步四套主题，
+- 💻 **dsh-TUI 终端主题**——一条命令装进终端客户端，启动自动同步六套主题，
   见 [安装 · dsh-TUI](#dsh-tui-终端主题)。
 - 🔤 **全局字体**——界面里所有文字（含菜单与代码）统一走一条可编辑的字体栈
   （`JetBrains Maple Mono`，回退 `Maple Mono`），带本机安装检测与实时预览，
@@ -65,7 +68,7 @@
 
 ## 范围
 
-这个插件只做两件事：**上色**（四套初始配色注册进内置主题系统）和**换字体**
+这个插件只做两件事：**上色**（六套初始配色注册进内置主题系统）和**换字体**
 （一条全局字体栈）。它不改外壳设计：没有玻璃拟态层、没有粉彩光效层、
 没有组件级染色规则、没有更新检查。浏览器端唯一安装的样式表就是字体表——
 一张构造 `CSSStyleSheet`，不会往 `<head>` 里插任何东西——里面只有
@@ -73,7 +76,7 @@
 
 ## 预览
 
-四套初始配色在 DeepSeek Harness 中的实际效果（文首大图为四主题合成）：
+六套初始配色在 DeepSeek Harness 中的实际效果（文首大图为六主题合成）：
 
 <details>
 <summary>🌻 Latte（浅色）</summary>
@@ -90,6 +93,14 @@
 <details>
 <summary>🌿 Mocha（深色）</summary>
 <img src="assets/mocha.webp"/>
+</details>
+<details>
+<summary>🧛 Dracula（深色）</summary>
+<img src="assets/dracula.webp"/>
+</details>
+<details>
+<summary>🧛 Dracula 亮色（浅色）</summary>
+<img src="assets/dracula-light.webp"/>
 </details>
 
 ## 安装
@@ -108,7 +119,7 @@ dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme
 需要可复现的版本时固定 tag 或 commit：
 
 ```sh
-dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.1.1
+dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.2.0
 ```
 
 DSH Desktop 用户装到桌面 profile：
@@ -125,13 +136,14 @@ dsh web
 
 ### dsh-TUI 终端主题
 
-同一个包也会把四套主题同步进 dsh-TUI。装进 TUI profile，首次启动即生效：
+同一个包也会把六套主题同步进 dsh-TUI。装进 TUI profile，首次启动即生效：
 
 ```sh
 dsh plugin --profile tui add github:snow-palace/dsh-snowpalacetheme
 ```
 
-在 TUI 里切换：`/theme snowpalace-mocha`。
+在 TUI 里切换：`/theme snowpalace-mocha`，或
+`/theme snowpalace-dracula` / `/theme snowpalace-dracula-light`。
 
 > 💡 如果你同时用 Web / Desktop 和 dsh-TUI，装到 web profile 也会在每次
 > 启动时保持 TUI 主题同步，无需二次安装。磁盘上没有 `~/.dsh-tui`？
@@ -139,7 +151,7 @@ dsh plugin --profile tui add github:snow-palace/dsh-snowpalacetheme
 
 ## 使用
 
-打开 Web UI，进入 **设置 → 通用**，在 Snow Palace 一行里选四套初始配色之一
+打开 Web UI，进入 **设置 → 通用**，在 Snow Palace 一行里选六套初始配色之一
 （或选**默认**跟随内置外观）。选择按浏览器保存，启动时自动恢复。
 
 ## 全局字体
@@ -226,13 +238,18 @@ SVG、canvas、图片、视频、iframe 和 pdf.js 的文字层保留自己的�
 
 ## 工作原理
 
-初始配色由官方 [catppuccin/palette](https://github.com/catppuccin/palette)
-的 `palette.json` 生成（不手改）。`scripts/gen-themes.mjs` 把每套配色的
-26 个 Catppuccin 颜色映射到 DSH `@deepseek-ai/dsh-client-ui-theme` 样式表
-里的 `--dsw-alias-*` token 目录（包括 `--shiki-*` 语法色板和泄漏出来的
-`--dsw-static-deepseek-*` 静态色），把每套 token 表写到 `themes/`，
-再嵌进浏览器 bundle `lib/client.js`。dsh-TUI 主题由
-`scripts/gen-tui-themes.mjs` 生成。
+初始配色来自两份官方数据：前四套用
+[catppuccin/palette](https://github.com/catppuccin/palette) 的 `palette.json`，
+Dracula 两套用 `palette/dracula.json`（按官方
+[Dracula 规范](https://draculatheme.com/spec)整理）；主题 JSON 不手改。
+`scripts/gen-themes.mjs` 把每套配色的 26 个颜色映射到 DSH
+`@deepseek-ai/dsh-client-ui-theme` 样式表里的 `--dsw-alias-*` token 目录
+（包括 `--shiki-*` 语法色板和泄漏出来的 `--dsw-static-*` 静态色），把每套
+token 表写到 `themes/`，再嵌进浏览器 bundle `lib/client.js`。生成器同时把
+Agent 工作时的 **Deep diving** 文字与流光固定到当前主题的强调色，并补齐
+状态点、图表紫色阶等漏掉的 token，因此工作动画、弹窗和决策按钮都会跟着
+配色走，不再漏出默认蓝色。dsh-TUI 主题由 `scripts/gen-tui-themes.mjs`
+生成。
 
 全局字体层不需要生成步骤：它手写在 `lib/client.tpl.js`
 （`buildFontCss` / `buildFontStack` / `applyFontState`），随模板进入 bundle。
@@ -271,7 +288,8 @@ DSH Desktop 窗口无法附加调试器，所以字体层每次应用也会把�
 - [snow-palace](https://github.com/snow-palace) — 维护者
 - [zhijun-dai](https://github.com/zhijun-dai) — 本项目由原
   [dsh-catppuccin](https://github.com/zhijun-dai/Catppuccin-dsh-theme) 发展而来
-- [Catppuccin](https://github.com/catppuccin) — 初始配色及其官方颜色数据
+- [Catppuccin](https://github.com/catppuccin) — 四套粉彩初始配色及其官方颜色数据
+- [Dracula](https://draculatheme.com) — Dracula 深色盘与用作 Dracula 亮色的 Alucard 浅色盘
 - [KinGao294/dsh-skin](https://github.com/KinGao294/dsh-skin) — 本移植参考的主题插件
 - [DeepSeek](https://github.com/deepseek-ai)
 
