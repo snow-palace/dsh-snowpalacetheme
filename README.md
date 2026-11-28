@@ -120,7 +120,7 @@ dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme
 Pin a release or commit when you want a reproducible install:
 
 ```sh
-dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.1.0
+dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.1.1
 ```
 
 For DSH Desktop, target the desktop profile:

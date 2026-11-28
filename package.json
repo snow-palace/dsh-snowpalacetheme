@@ -1,6 +1,6 @@
 {
   "name": "dsh-snowpalacetheme",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "❄️ Snow Palace theme for DeepSeek Harness: four pastel starter themes (Latte, Frappé, Macchiato, Mocha) registered into the built-in theme runtime, plus a global font layer (JetBrains Maple Mono, falling back to Maple Mono). Colors and fonts only — the built-in design is never restyled",
   "license": "MIT",
   "author": "snow-palace",
@@ -69,9 +69,6 @@
   },
   "engines": {
     "dsh": ">=0.1.2"
-  },
-  "peerDependencies": {
-    "react": "^18.2.0"
   },
   "scripts": {
     "generate": "node scripts/gen-themes.mjs",

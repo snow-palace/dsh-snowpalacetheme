@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 — 2026-11-28
+
+- Remove the spurious `react` peer dependency. The client bundle already takes
+  React from the Web page's module table, so the peer only produced a
+  "missing peer react" warning on install.
+- Keep the install surface clean: a fresh `dsh plugin add` now resolves the
+  package without peer-dependency warnings.
+
 ## 0.1.0 — 2026-11-28
 
 Initial release of **Snow Palace** for DeepSeek Harness, growing out of

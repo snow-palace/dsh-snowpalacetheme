@@ -162,7 +162,6 @@ test('manifest requests the current renderer and settings providers (#3)', () =>
     '@deepseek-ai/dsh-client-ui-renderer', '@deepseek-ai/dsh-client-locale',
     '@deepseek-ai/dsh-client-ui-theme', '@deepseek-ai/dsh-client-ui-settings',
   ])
-  assert.deepEqual(Object.keys(pkg.peerDependencies), ['react'])
 })
 
 test('shipped bundle and theme JSONs match the template', () => {

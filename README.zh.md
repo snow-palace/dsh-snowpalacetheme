@@ -105,7 +105,7 @@ dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme
 需要可复现的版本时固定 tag 或 commit：
 
 ```sh
-dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.1.0
+dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.1.1
 ```
 
 DSH Desktop 用户装到桌面 profile：
