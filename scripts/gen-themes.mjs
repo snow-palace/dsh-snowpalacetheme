@@ -64,7 +64,11 @@ const TOKEN_MAPS = {
     '--dsw-alias-label-primary': 'text',
     '--dsw-alias-label-secondary': 'subtext0',
     '--dsw-alias-label-tertiary': 'subtext1',
-    '--dsw-alias-label-caption': 'subtext1',
+    // Caption sits two rungs below tertiary in the official ladder (4.92 vs
+    // 8.54 contrast on the dark base), and it is the token the composer draws
+    // its empty-input hint with. Sharing subtext1 with tertiary made every
+    // caption — that hint included — read as bright as body text.
+    '--dsw-alias-label-caption': 'overlay2',
     '--dsw-alias-label-dimmed': 'subtext1',
     '--dsw-alias-brand-primary': 'mauve',
     '--dsw-alias-brand-text': 'crust',
@@ -187,7 +191,9 @@ const TOKEN_MAPS = {
     '--dsw-alias-label-primary': 'text',
     '--dsw-alias-label-secondary': 'subtext0',
     '--dsw-alias-label-tertiary': 'subtext1',
-    '--dsw-alias-label-caption': 'subtext1',
+    // Same one-step-down rule as the dark map (see its comment): caption must
+    // stay dimmer than tertiary, or the empty-input hint reads as body text.
+    '--dsw-alias-label-caption': 'overlay2',
     '--dsw-alias-label-dimmed': 'subtext1',
     '--dsw-alias-brand-primary': 'mauve',
     '--dsw-alias-brand-text': 'base',
