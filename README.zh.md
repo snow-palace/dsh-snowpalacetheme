@@ -128,7 +128,7 @@ dsh web
 同一个包也会把四套主题同步进 dsh-TUI。装进 TUI profile，首次启动即生效：
 
 ```sh
-dsh plugin --profile dsh-tui add github:snow-palace/dsh-snowpalacetheme
+dsh plugin --profile tui add github:snow-palace/dsh-snowpalacetheme
 ```
 
 在 TUI 里切换：`/theme snowpalace-mocha`。

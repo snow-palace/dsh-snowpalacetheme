@@ -145,7 +145,7 @@ The same package also syncs the four themes into your dsh-TUI. Install into
 the TUI profile and they land on the first start:
 
 ```sh
-dsh plugin --profile dsh-tui add github:snow-palace/dsh-snowpalacetheme
+dsh plugin --profile tui add github:snow-palace/dsh-snowpalacetheme
 ```
 
 Then pick a theme inside the TUI: `/theme snowpalace-mocha`.
