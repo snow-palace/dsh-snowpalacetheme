@@ -1,6 +1,6 @@
 {
-  "id": "catppuccin-frappe",
-  "name": "Frappé",
+  "id": "snowpalace-frappe",
+  "name": "Snow Palace Frappé",
   "colorScheme": "dark",
   "tokens": {
     "--dsw-static-neutral-bluish-50": "color-mix(in srgb, #c6d0f5 50%, #b5bfe2)",

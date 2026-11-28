@@ -1,9 +1,9 @@
 /**
- * dsh-catppuccin — offline verifier (no browser needed).
+ * dsh-snowpalacetheme — offline verifier (no browser needed).
  *
  * Runs the GENERATED browser bundle (lib/client.js) inside a minimal fake
  * DOM + fake cordis context, then exercises the real code paths of the two
- * features this plugin ships — the Catppuccin palettes and the global font:
+ * features this plugin ships — the Snow Palace starter palettes and the global font:
  *
  *   - boot: the html gate attribute and the resident stylesheet;
  *   - the generated CSS: both layers, the !important enforcement, the
@@ -434,7 +434,7 @@ report('template declares the font defaults', template.includes('const FONT_DEFA
 function residentFontCss(bundle) {
   const adopted = bundle.document.adoptedStyleSheets
   if (adopted.length > 0) return adopted[adopted.length - 1].cssText ?? ''
-  const element = bundle.dom.head.children.find((child) => child.id === 'dsh-catppuccin-font')
+  const element = bundle.dom.head.children.find((child) => child.id === 'dsh-snowpalacetheme-font')
   return element === undefined ? '' : element.textContent
 }
 
@@ -462,15 +462,15 @@ report('css overrides every shell font token', ['--dsw-font-family:', '--dsw-fon
 report('token layer is !important (beats inline token writes)', /--dsw-font-family: .* !important;/.test(css))
 report('enforcement layer is a !important universal rule', /\*\S* \{[\s\S]*font-family: [^;]+ !important;/.test(css))
 report('enforcement keeps svg/canvas/pdf text layer native', ['svg', 'canvas', 'iframe', 'textLayer'].every((token) => css.includes(token)))
-report('rules carry the id-level specificity boost', css.includes(':not(#dsh-catppuccin-font)'))
-report('catppuccin skin registration still happens', registrations.length === 1)
+report('rules carry the id-level specificity boost', css.includes(':not(#dsh-snowpalacetheme-font)'))
+report('snowpalace skin registration still happens', registrations.length === 1)
 report('the injected stylesheet declares nothing but font families', ['background', 'border', 'box-shadow', 'opacity', 'filter', 'transform', 'backdrop', 'transition'].every((token) => !css.includes(token)), css.split('\n').filter((line) => line.includes(':')).slice(0, 3).join(' '))
 
 console.log('\n— font delivery channels (desktop-proof)')
 const rootStyle = boot.dom.documentElement.style
 report('the family tokens are written on :root as inline !important properties', ['--dsw-font-family', '--dsw-font-family-brand', '--ds-font-family-code', '--dsw-font-mono', '--dsw-font'].every((token) => rootStyle.getPropertyPriority(token) === 'important' && rootStyle.getPropertyValue(token).startsWith('"JetBrains Maple Mono"')))
 report('the root tokens already carry the live family stack', rootStyle.getPropertyValue('--dsw-font-family') === '"JetBrains Maple Mono", "Maple Mono", "Maple Mono NF", "Maple Mono Normal NF CN", ui-monospace, "SFMono-Regular", "Consolas", "PingFang SC", "Microsoft YaHei", monospace', `got: ${rootStyle.getPropertyValue('--dsw-font-family')}`)
-const diag = JSON.parse(boot.dom.storage.getItem('dsh-catppuccin:font-diag'))
+const diag = JSON.parse(boot.dom.storage.getItem('dsh-snowpalacetheme:font-diag'))
 report('the layer reports its own computed state for the desktop window', diag.gate === 'on' && diag.constructed === true && diag.adoptedSheets === 1 && diag.styleElementPresent === false && diag.rules >= 2 && diag.tokenPriority === 'important' && diag.href === 'http://127.0.0.1:19387/')
 report('the layer reports whether an inline <style> still takes effect here', diag.inlineStyleTakesEffect === true, `inlineStyleTakesEffect=${diag.inlineStyleTakesEffect}`)
 report('the layer leaves no probe element behind', boot.dom.head.children.every((child) => child.id !== ''))
@@ -492,14 +492,14 @@ report('the watcher is idempotent (it cannot loop on its own write)', boot.dom.d
 // implementation: the layer must survive it through the CSSOM channels.
 const refused = loadBundle({ refuseStyleElements: true })
 refused.exports.apply(makeContext([]).ctx)
-const refusedDiag = JSON.parse(refused.dom.storage.getItem('dsh-catppuccin:font-diag'))
+const refusedDiag = JSON.parse(refused.dom.storage.getItem('dsh-snowpalacetheme:font-diag'))
 report('a refused <style> element cannot take the layer down', refused.dom.documentElement.dataset.dshFont === 'on' && refused.document.adoptedStyleSheets.length === 1 && refused.dom.documentElement.style.getPropertyPriority('--dsw-font-family') === 'important')
 report('the refusal is detected and reported (the CSP answer we never had)', refusedDiag.inlineStyleTakesEffect === false && refusedDiag.constructed === true && refusedDiag.tokenPriority === 'important')
 
 // Engines without constructable stylesheets still get the element fallback.
 const noCssom = loadBundle({ noConstructedSheets: true })
 noCssom.exports.apply(makeContext([]).ctx)
-const fallbackElement = noCssom.dom.head.children.find((child) => child.id === 'dsh-catppuccin-font')
+const fallbackElement = noCssom.dom.head.children.find((child) => child.id === 'dsh-snowpalacetheme-font')
 report('without constructable stylesheets the element fallback carries the rules', fallbackElement !== undefined && fallbackElement.textContent.includes('font-family: "JetBrains Maple Mono"'))
 report('the fallback path still writes the root tokens', noCssom.dom.documentElement.style.getPropertyPriority('--dsw-font-family') === 'important')
 
@@ -518,11 +518,11 @@ const styleCreations = (bundleSource.match(/createElement\("style"\)/g) ?? []).l
 // CSP probe that asks whether an inline <style> still takes effect.
 report('the only <style> elements are the no-CSSOM fallback and the CSP probe', styleCreations === 2, `${styleCreations} creation site(s)`)
 report('no <style> element reaches <head> where constructable sheets exist', boot.dom.head.children.filter((child) => child.tagName === 'STYLE').length === 0)
-report('no component-level CSS injection (surface tint / glow / glass)', !bundleSource.includes(':not(#dsh-catppuccin)') && !bundleSource.includes('SURFACE_RULES') && !bundleSource.includes('GLASS_SHEET'))
+report('no component-level CSS injection (surface tint / glow / glass)', !bundleSource.includes(':not(#dsh-snowpalacetheme)') && !bundleSource.includes('SURFACE_RULES') && !bundleSource.includes('GLASS_SHEET'))
 report('no shadow / gradient / blur / filter declaration anywhere', ['box-shadow:', 'backdrop-filter', 'radial-gradient', 'linear-gradient', 'filter:'].every((token) => !bundleSource.includes(token)))
 report('the plugin never talks to the npm registry', !bundleSource.includes('registry.npmjs.org') && !bundleSource.includes('check-update') && !bundleSource.includes('dist-tags'))
 report('only the font gate is ever written onto <html>', !bundleSource.includes('dataset.dshGlass') && !bundleSource.includes('dataset.dshGlow'))
-report('the plugin requests nothing but its state route', boot.dom.requests.every((request) => request.url === '/catppuccin/state'), boot.dom.requests.map((request) => request.url).join(', '))
+report('the plugin requests nothing but its state route', boot.dom.requests.every((request) => request.url === '/snowpalacetheme/state'), boot.dom.requests.map((request) => request.url).join(', '))
 
 console.log('\n— settings row inject face')
 const face = registrations[0].spec.inject()
@@ -539,7 +539,7 @@ face.setFont({ primary: 'Fira Code' })
 report('setFont notifies subscribers', notified === 1, String(notified))
 report('setFont applies to the DOM immediately', boot.dom.documentElement.dataset.dshFont === 'on')
 report('setFont rewrites the sheet', residentFontCss(boot).includes('"Fira Code"') && !residentFontCss(boot).includes('font-family: "JetBrains Maple Mono"') && rootStyle.getPropertyValue('--dsw-font-family').startsWith('"Fira Code"'))
-report('setFont persists to localStorage', JSON.parse(boot.dom.storage.getItem('dsh-catppuccin:font')).primary === 'Fira Code')
+report('setFont persists to localStorage', JSON.parse(boot.dom.storage.getItem('dsh-snowpalacetheme:font')).primary === 'Fira Code')
 
 const stableBefore = face.getFont()
 face.setFont({ enabled: false })
@@ -564,7 +564,7 @@ report('snapshot identity changed on write', face.getFont() !== stableBefore)
 
 console.log('\n— host-state flush + hydration')
 boot.runTimers()
-const flush = boot.dom.requests.filter((request) => request.url === '/catppuccin/state').pop()
+const flush = boot.dom.requests.filter((request) => request.url === '/snowpalacetheme/state').pop()
 const flushBody = flush === undefined ? null : JSON.parse(flush.init.body)
 report('debounced flush PUTs the font state alongside the skin', flushBody !== null && flushBody.font.primary === 'JetBrains Maple Mono', flush === undefined ? 'no request' : flush.init.body.slice(0, 120))
 report('flush carries exactly version + skin + font', flushBody !== null && flushBody.version === 2 && 'skin' in flushBody && !('glass' in flushBody) && !('glow' in flushBody), flush === undefined ? 'no request' : Object.keys(flushBody).join(','))
@@ -573,7 +573,7 @@ const hydrated = loadBundle({
   fetchImpl: () =>
     Promise.resolve({
       ok: true,
-      json: () => Promise.resolve({ version: 2, skin: 'catppuccin-mocha', font: { enabled: true, primary: 'Maple Mono NF', fallback: 'Maple Mono' } }),
+      json: () => Promise.resolve({ version: 2, skin: 'snowpalace-mocha', font: { enabled: true, primary: 'Maple Mono NF', fallback: 'Maple Mono' } }),
     }),
 })
 const hydratedRegistrations = []
@@ -585,12 +585,12 @@ report('host state keeps feeding the row face', hydratedRegistrations[0].spec.in
 
 console.log('\n— legacy residue migration')
 const legacy = loadBundle({
-  localStorageSeed: { 'dsh-catppuccin:glass': '{"enabled":true,"mode":"mica"}', 'dsh-catppuccin:glow': 'on' },
+  localStorageSeed: { 'dsh-snowpalacetheme:glass': '{"enabled":true,"mode":"mica"}', 'dsh-snowpalacetheme:glow': 'on' },
   rootAttributes: { 'data-dsh-glass': 'on', 'data-dsh-glass-float': '', 'data-dsh-glow': 'on' },
 })
 legacy.exports.apply(makeContext([]).ctx)
 report('legacy html gates are removed', !legacy.dom.documentElement.hasAttribute('data-dsh-glass') && !legacy.dom.documentElement.hasAttribute('data-dsh-glass-float') && !legacy.dom.documentElement.hasAttribute('data-dsh-glow'))
-report('legacy localStorage keys are cleared', legacy.dom.storage.getItem('dsh-catppuccin:glass') === null && legacy.dom.storage.getItem('dsh-catppuccin:glow') === null)
+report('legacy localStorage keys are cleared', legacy.dom.storage.getItem('dsh-snowpalacetheme:glass') === null && legacy.dom.storage.getItem('dsh-snowpalacetheme:glow') === null)
 report('the font gate is untouched by the sweep', legacy.dom.documentElement.dataset.dshFont === 'on')
 
 console.log('\n— settings row rendering (eager hooks)')
@@ -609,11 +609,11 @@ report('row renders a switch that is on', tree.nodes.some((node) => node.props.r
 report('row renders both editable family inputs', tree.nodes.filter((node) => node.type === 'input' && node.props.type === 'text').length === 2)
 const preview = tree.nodes.find((node) => node.props.style !== undefined && typeof node.props.style.fontFamily === 'string' && node.props.style.fontFamily.includes('JetBrains Maple Mono'))
 report('preview element is drawn in the live stack', preview !== undefined)
-report('row keeps the skin picker', texts.includes('Catppuccin 主题'))
+report('row keeps the skin picker', texts.includes('Snow Palace 主题'))
 // The plugin's whole UI surface is the picker + the font block: the removed
 // layers must not leave a trace in the rendered row.
 report('row drops the glow / glass / update sections', ['粉彩光效', '玻璃拟态', '检查更新', '磨砂'].every((label) => !texts.includes(label)))
-report('row is exactly two titled blocks', texts.split('\n').filter((line) => line === 'Catppuccin 主题' || line === '全局字体').length === 2)
+report('row is exactly two titled blocks', texts.split('\n').filter((line) => line === 'Snow Palace 主题' || line === '全局字体').length === 2)
 const controlNodes = tree.nodes.filter((node) => (node.type === 'button' || node.type === 'input') && node.props.style !== undefined)
 report('row adds no shadow / blur / filter to its controls', controlNodes.length >= 3 && controlNodes.every((node) => node.props.style.boxShadow === undefined && node.props.style.backdropFilter === undefined && node.props.style.filter === undefined))
 
@@ -628,11 +628,11 @@ report('the dictionaries carry only skin + font strings', zhKeys.length === 19 &
 
 console.log('\n— teardown')
 for (const dispose of env.effects) if (typeof dispose === 'function') dispose()
-report('teardown removes the stylesheet', !boot.dom.head.children.some((child) => child.id === 'dsh-catppuccin-font'))
+report('teardown removes the stylesheet', !boot.dom.head.children.some((child) => child.id === 'dsh-snowpalacetheme-font'))
 unsubscribe()
 
 console.log('\n— host half state route')
-const tempHome = mkdtempSync(join(tmpdir(), 'dsh-catppuccin-verify-'))
+const tempHome = mkdtempSync(join(tmpdir(), 'dsh-snowpalacetheme-verify-'))
 process.env.DSH_HOME = tempHome
 try {
   const host = await import(pathToFileURL(join(root, 'lib', 'index.js')).href)
@@ -642,9 +642,9 @@ try {
     effect: () => {},
   }
   host.apply(hostCtx)
-  const stateRoute = routes.get('/catppuccin/state')
+  const stateRoute = routes.get('/snowpalacetheme/state')
   report('host registers the state route', typeof stateRoute === 'function')
-  report('host registers no other route (no update check)', routes.size === 1 && !routes.has('/catppuccin/check-update'), [...routes.keys()].join(', '))
+  report('host registers no other route (no update check)', routes.size === 1 && !routes.has('/snowpalacetheme/check-update'), [...routes.keys()].join(', '))
 
   const makeResponse = () => {
     const captured = { status: 0, body: '' }
@@ -675,19 +675,19 @@ try {
   }
 
   const putResponse = makeResponse()
-  await stateRoute(makeRequest('PUT', { version: 1, skin: 'catppuccin-latte', font: { enabled: true, primary: 'JetBrains Maple Mono', fallback: 'Maple Mono' } }), putResponse)
+  await stateRoute(makeRequest('PUT', { version: 1, skin: 'snowpalace-latte', font: { enabled: true, primary: 'JetBrains Maple Mono', fallback: 'Maple Mono' } }), putResponse)
   report('host accepts a state PUT carrying the font block', putResponse.captured.status === 200 && JSON.parse(putResponse.captured.body).ok === true)
-  report('host writes the state file under DSH_HOME', existsSync(join(tempHome, 'catppuccin-state.json')))
+  report('host writes the state file under DSH_HOME', existsSync(join(tempHome, 'snowpalacetheme-state.json')))
 
   const getResponse = makeResponse()
   await stateRoute(makeRequest('GET'), getResponse)
   const readBack = JSON.parse(getResponse.captured.body)
-  report('host round-trips the font block verbatim', readBack.font?.primary === 'JetBrains Maple Mono' && readBack.font?.fallback === 'Maple Mono' && readBack.skin === 'catppuccin-latte', JSON.stringify(readBack.font))
+  report('host round-trips the font block verbatim', readBack.font?.primary === 'JetBrains Maple Mono' && readBack.font?.fallback === 'Maple Mono' && readBack.skin === 'snowpalace-latte', JSON.stringify(readBack.font))
 
   const legacyResponse = makeResponse()
-  await stateRoute(makeRequest('PUT', { version: 1, skin: 'catppuccin-mocha', glass: { enabled: true, mode: 'mica', blur: 2 }, glow: 'on', junk: 1 }), legacyResponse)
-  const onDisk = JSON.parse(readFileSync(join(tempHome, 'catppuccin-state.json'), 'utf8'))
-  report('a legacy state file is rewritten without the removed blocks', legacyResponse.captured.status === 200 && onDisk.glass === undefined && onDisk.glow === undefined && onDisk.junk === undefined && onDisk.skin === 'catppuccin-mocha' && onDisk.version === 2, JSON.stringify(onDisk))
+  await stateRoute(makeRequest('PUT', { version: 1, skin: 'snowpalace-mocha', glass: { enabled: true, mode: 'mica', blur: 2 }, glow: 'on', junk: 1 }), legacyResponse)
+  const onDisk = JSON.parse(readFileSync(join(tempHome, 'snowpalacetheme-state.json'), 'utf8'))
+  report('a legacy state file is rewritten without the removed blocks', legacyResponse.captured.status === 200 && onDisk.glass === undefined && onDisk.glow === undefined && onDisk.junk === undefined && onDisk.skin === 'snowpalace-mocha' && onDisk.version === 2, JSON.stringify(onDisk))
 } finally {
   delete process.env.DSH_HOME
   rmSync(tempHome, { recursive: true, force: true })

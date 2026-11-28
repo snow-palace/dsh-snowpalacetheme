@@ -1,6 +1,6 @@
 {
-  "id": "catppuccin-macchiato",
-  "name": "Macchiato",
+  "id": "snowpalace-macchiato",
+  "name": "Snow Palace Macchiato",
   "colorScheme": "dark",
   "tokens": {
     "--dsw-static-neutral-bluish-50": "color-mix(in srgb, #cad3f5 50%, #b8c0e0)",

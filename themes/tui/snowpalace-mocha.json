@@ -1,6 +1,6 @@
 {
-  "name": "catppuccin-mocha",
-  "displayName": "Catppuccin Mocha",
+  "name": "snowpalace-mocha",
+  "displayName": "Snow Palace Mocha",
   "base": "dark",
   "colors": {
     "autoAccept": "#cba6f7",

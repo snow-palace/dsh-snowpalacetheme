@@ -1,6 +1,6 @@
 {
-  "name": "catppuccin-frappe",
-  "displayName": "Catppuccin Frappé",
+  "name": "snowpalace-frappe",
+  "displayName": "Snow Palace Frappé",
   "base": "dark",
   "colors": {
     "autoAccept": "#ca9ee6",

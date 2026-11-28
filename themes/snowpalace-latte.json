@@ -1,6 +1,6 @@
 {
-  "id": "catppuccin-latte",
-  "name": "Latte",
+  "id": "snowpalace-latte",
+  "name": "Snow Palace Latte",
   "colorScheme": "light",
   "tokens": {
     "--dsw-static-neutral-bluish-50": "color-mix(in srgb, #eff1f5 50%, #e6e9ef)",

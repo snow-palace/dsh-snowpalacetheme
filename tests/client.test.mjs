@@ -6,8 +6,8 @@ import { runInNewContext } from 'node:vm'
 const root = new URL('../', import.meta.url)
 const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'))
 const source = readFileSync(new URL('lib/client.js', root), 'utf8')
-const storageKey = 'dsh-catppuccin:skin'
-const flavors = ['latte', 'frappe', 'macchiato', 'mocha'].map((name) => `catppuccin-${name}`)
+const storageKey = 'dsh-snowpalacetheme:skin'
+const flavors = ['latte', 'frappe', 'macchiato', 'mocha'].map((name) => `snowpalace-${name}`)
 
 function loadBundle(code, modules, globals = {}) {
   let entry
@@ -174,9 +174,9 @@ test('shipped bundle and theme JSONs match the template', () => {
 
 for (const builtin of ['system', 'light', 'dark']) {
   test(`saved skin survives repeated settings reloads adopting ${builtin} (#2)`, () => {
-    const app = boot('catppuccin-mocha', builtin)
+    const app = boot('snowpalace-mocha', builtin)
     for (let i = 0; i < 8; i++) app.reload(builtin)
-    assert.equal(app.row.props.getSkin(), 'catppuccin-mocha')
+    assert.equal(app.row.props.getSkin(), 'snowpalace-mocha')
     app.dispose()
   })
 }
@@ -185,10 +185,10 @@ test('picker notifies subscribers and Default stays off after a synchronous them
   const app = boot()
   let updates = 0
   const unsubscribe = app.row.props.subscribeSkin(() => updates++)
-  app.row.props.setSkin('catppuccin-frappe')
+  app.row.props.setSkin('snowpalace-frappe')
   app.settle()
-  assert.equal(app.storage.get(storageKey), 'catppuccin-frappe')
-  assert.equal(app.row.props.getSkin(), 'catppuccin-frappe')
+  assert.equal(app.storage.get(storageKey), 'snowpalace-frappe')
+  assert.equal(app.row.props.getSkin(), 'snowpalace-frappe')
   assert.equal(updates, 1)
   app.row.props.setSkin('system')
   app.settle()
@@ -203,7 +203,7 @@ test('picker notifies subscribers and Default stays off after a synchronous them
 
 for (const builtin of ['light', 'dark', 'system']) {
   test(`explicit Appearance choice ${builtin} takes priority over the saved skin`, () => {
-    const app = boot('catppuccin-mocha')
+    const app = boot('snowpalace-mocha')
     app.ctx.theme.setTheme(builtin)
     app.settle()
     assert.equal(app.row.props.getSkin(), builtin)
@@ -213,7 +213,7 @@ for (const builtin of ['light', 'dark', 'system']) {
 }
 
 test('another plugin theme stays selected', () => {
-  const app = boot('catppuccin-mocha')
+  const app = boot('snowpalace-mocha')
   const unregister = app.ctx.theme.register({ id: 'other-theme', colorScheme: 'dark', tokens: {} })
   app.ctx.theme.setTheme('other-theme')
   app.settle()
@@ -228,7 +228,7 @@ test('delayed durable hydration respects an explicit System choice', async () =>
   const durableState = new Promise((resolve) => { resolveState = resolve })
   const app = boot(null, 'system', durableState)
   app.ctx.theme.setTheme('system')
-  resolveState({ skin: 'catppuccin-mocha' })
+  resolveState({ skin: 'snowpalace-mocha' })
   await new Promise((resolve) => setImmediate(resolve))
   app.settle()
   assert.equal(app.row.props.getSkin(), 'system')
@@ -237,11 +237,11 @@ test('delayed durable hydration respects an explicit System choice', async () =>
 })
 
 test('durable skin hydrates when no theme has been selected', async () => {
-  const app = boot(null, 'system', Promise.resolve({ skin: 'catppuccin-mocha' }))
+  const app = boot(null, 'system', Promise.resolve({ skin: 'snowpalace-mocha' }))
   await new Promise((resolve) => setImmediate(resolve))
   app.settle()
-  assert.equal(app.row.props.getSkin(), 'catppuccin-mocha')
-  assert.equal(app.storage.get(storageKey), 'catppuccin-mocha')
+  assert.equal(app.row.props.getSkin(), 'snowpalace-mocha')
+  assert.equal(app.storage.get(storageKey), 'snowpalace-mocha')
   app.dispose()
 })
 
@@ -251,7 +251,7 @@ test('delayed durable hydration does not revive a skin after choosing another pl
   const app = boot(null, 'system', durableState)
   const unregister = app.ctx.theme.register({ id: 'other-theme', colorScheme: 'dark', tokens: {} })
   app.ctx.theme.setTheme('other-theme')
-  resolveState({ skin: 'catppuccin-mocha' })
+  resolveState({ skin: 'snowpalace-mocha' })
   await new Promise((resolve) => setImmediate(resolve))
   app.settle()
   assert.equal(app.row.props.getSkin(), 'other-theme')

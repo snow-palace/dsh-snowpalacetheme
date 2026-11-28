@@ -1,19 +1,29 @@
 {
-  "name": "dsh-catppuccin",
-  "version": "0.4.0",
-  "description": "🐱 Soothing pastel theme for DeepSeek Harness: the four Catppuccin flavors (Latte, Frappé, Macchiato, Mocha) registered into the built-in theme runtime, plus a global font layer (JetBrains Maple Mono, falling back to Maple Mono). Colors and fonts only — the built-in design is never restyled",
+  "name": "dsh-snowpalacetheme",
+  "version": "0.1.0",
+  "description": "❄️ Snow Palace theme for DeepSeek Harness: four pastel starter themes (Latte, Frappé, Macchiato, Mocha) registered into the built-in theme runtime, plus a global font layer (JetBrains Maple Mono, falling back to Maple Mono). Colors and fonts only — the built-in design is never restyled",
   "license": "MIT",
-  "author": "zhijun-dai",
+  "author": "snow-palace",
+  "contributors": [
+    "zhijun-dai (original dsh-catppuccin project)"
+  ],
+  "homepage": "https://github.com/snow-palace/dsh-snowpalacetheme#readme",
+  "bugs": {
+    "url": "https://github.com/snow-palace/dsh-snowpalacetheme/issues"
+  },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zhijun-dai/Catppuccin-dsh-theme.git"
+    "url": "git+https://github.com/snow-palace/dsh-snowpalacetheme.git"
   },
+  "icon": "./icon.svg",
   "keywords": [
     "deepseek-harness",
     "dsh",
     "plugin",
     "dsh-plugin",
     "theme",
+    "snow-palace",
+    "snowpalacetheme",
     "catppuccin",
     "skin",
     "font",
@@ -28,6 +38,8 @@
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
     "./tui-themes": "./lib/tui-themes.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "files": [
@@ -36,7 +48,9 @@
     "lib/tui-themes.js",
     "cordis.patch.yml",
     "themes",
-    "tools"
+    "locale/*.json",
+    "icon.svg",
+    "CHANGELOG.md"
   ],
   "dsh": {
     "bundle": {
@@ -53,13 +67,18 @@
       "immediately": true
     }
   },
+  "engines": {
+    "dsh": ">=0.1.2"
+  },
   "peerDependencies": {
     "react": "^18.2.0"
   },
   "scripts": {
     "generate": "node scripts/gen-themes.mjs",
+    "generate:tui": "node scripts/gen-tui-themes.mjs",
     "test": "node --test tests/client.test.mjs",
     "verify": "node tools/verify.mjs",
-    "verify:gui": "node tools/verify-gui.mjs"
+    "verify:gui": "node tools/verify-gui.mjs",
+    "prepublishOnly": "npm run generate && npm test && npm run verify"
   }
 }

@@ -1,24 +1,21 @@
 <h3 align="center">
-	<img src="https://raw.githubusercontent.com/catppuccin/catppuccin/main/assets/logos/exports/1544x1544_circle.png" width="100" alt="Logo"/><br/>
-	<img src="https://raw.githubusercontent.com/catppuccin/catppuccin/main/assets/misc/transparent.png" height="30" width="0px"/>
-	Catppuccin for <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a>
-	<img src="https://raw.githubusercontent.com/catppuccin/catppuccin/main/assets/misc/transparent.png" height="30" width="0px"/>
+	<img src="icon.svg" width="72" alt="Snow Palace"/><br/>
+	Snow Palace for <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a>
 </h3>
 
 <p align="center">
-	<a href="https://github.com/zhijun-dai/Catppuccin-dsh-theme/stargazers"><img src="https://img.shields.io/github/stars/zhijun-dai/Catppuccin-dsh-theme?colorA=363a4f&colorB=b7bdf8&style=for-the-badge"></a>
-	<a href="https://github.com/zhijun-dai/Catppuccin-dsh-theme/issues"><img src="https://img.shields.io/github/issues/zhijun-dai/Catppuccin-dsh-theme?colorA=363a4f&colorB=f5a97f&style=for-the-badge"></a>
-	<a href="https://github.com/zhijun-dai/Catppuccin-dsh-theme/contributors"><img src="https://img.shields.io/github/contributors/zhijun-dai/Catppuccin-dsh-theme?colorA=363a4f&colorB=a6da95&style=for-the-badge"></a>
-	<a href="https://www.npmjs.com/package/dsh-catppuccin"><img src="https://img.shields.io/npm/v/dsh-catppuccin?colorA=363a4f&colorB=a6da95&style=for-the-badge"></a>
-	<a href="https://www.npmjs.com/package/dsh-catppuccin"><img src="https://img.shields.io/npm/dt/dsh-catppuccin?colorA=363a4f&colorB=f5a97f&style=for-the-badge"></a>
+	<a href="https://github.com/snow-palace/dsh-snowpalacetheme/stargazers"><img src="https://img.shields.io/github/stars/snow-palace/dsh-snowpalacetheme?colorA=363a4f&colorB=89b4fa&style=for-the-badge"></a>
+	<a href="https://github.com/snow-palace/dsh-snowpalacetheme/issues"><img src="https://img.shields.io/github/issues/snow-palace/dsh-snowpalacetheme?colorA=363a4f&colorB=f5a97f&style=for-the-badge"></a>
+	<a href="https://github.com/snow-palace/dsh-snowpalacetheme/contributors"><img src="https://img.shields.io/github/contributors/snow-palace/dsh-snowpalacetheme?colorA=363a4f&colorB=a6da95&style=for-the-badge"></a>
+	<a href="https://github.com/snow-palace/dsh-snowpalacetheme/blob/main/LICENSE"><img src="https://img.shields.io/static/v1.svg?style=for-the-badge&label=License&message=MIT&colorA=363a4f&colorB=b7bdf8"></a>
 </p>
 
 <p align="center">
-	<a href="README.zh.md">中文</a>
+	<a href="README.zh.md">中文</a> | English
 </p>
 
 <p align="center">
-	<img src="assets/preview.webp" width="100%" alt="The four Catppuccin flavors in DeepSeek Harness"/>
+	<img src="assets/preview.webp" width="100%" alt="The four Snow Palace starter palettes in DeepSeek Harness"/>
 </p>
 
 ## Table of Contents
@@ -35,30 +32,33 @@
 
 ## Intro
 
-🐱 A [Catppuccin](https://github.com/catppuccin/catppuccin) theme plugin for
+❄️ **Snow Palace** is a theme and font plugin for
 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) — one
-package that covers **Web GUI** (`dsh web`), **DSH Desktop** and
+package that covers the **Web GUI** (`dsh web`), **DSH Desktop** and
 **dsh-TUI**:
 
-- **Web / Desktop**: the whole UI recolored from the official 26-color
-  pastel palette through the built-in theme tokens.
-- **dsh-TUI**: four official theme palettes auto-synced to
-  `~/.dsh-tui/themes/` on install.
+- **Web / Desktop**: four starter palettes — **Latte**, **Frappé**,
+  **Macchiato**, **Mocha** — registered into the built-in theme runtime, plus
+  one global font layer for every piece of UI text.
+- **dsh-TUI**: the same four themes are synced into
+  `~/.dsh-tui/themes/` on install and on every start.
 
-The four flavors — **Latte**, **Frappé**, **Macchiato**, **Mocha** — plug
-into the built-in theme system on a level with the light/dark/system
-choices, with a one-click switch row in **Settings → General**. Your choice
-is saved automatically and restored on restart, and switching back to
-**Default** restores the built-in appearance pixel-perfectly — no leftovers.
+The starter palettes are built from the official
+[Catppuccin](https://github.com/catppuccin/catppuccin) 26-color palette; the
+plugin itself is independent and is where Snow Palace will keep growing new
+color schemes. The palette picker sits on the same level as the built-in
+light / dark / system choices, in **Settings → General**. Your choice is saved
+automatically and restored on restart; switching back to **Default** restores
+the built-in appearance pixel-perfectly.
 
 ## Features
 
-- 🎨 **Full palette coverage** — every value is a Catppuccin palette color
-  (or a mix of palette colors); the default DeepSeek blue-gray never shows
+- 🎨 **Full palette coverage** — every value comes from the starter palette
+  (or a mix of its colors); the default DeepSeek blue-gray never shows
   through. The palette travels through the theme runtime's own token surface,
-  so each element DSH colors from a token follows the flavor.
-- 💻 **dsh-TUI themes** — one install command drops the four themes into
-  your terminal client; they auto-sync on every start. See
+  so each element DSH colors from a token follows the selected scheme.
+- 💻 **dsh-TUI themes** — one install command drops the four themes into your
+  terminal client; they auto-sync on every start. See
   [Install · dsh-TUI](#dsh-tui-terminal-themes).
 - 🔤 **Global font** — one editable family stack for every piece of text in
   the UI, chrome and code alike (`JetBrains Maple Mono`, falling back to
@@ -67,8 +67,8 @@ is saved automatically and restored on restart, and switching back to
 - 🧠 **Choice remembered** — persisted across restarts and re-applied even
   when the host re-asserts its own preference; turning it off restores the
   built-in light/dark choice you had before, not a forced "system".
-- 🗄️ **Durable state** — flavor choice survives DSH Desktop's random
-  per-launch port where browser localStorage starts empty.
+- 🗄️ **Durable state** — the choice survives DSH Desktop's random per-launch
+  port, where browser localStorage always starts empty.
 - ⚙️ **Zero intrusion** — colors and fonts are the only things this plugin
   touches: no injected component CSS, no radius, shadow, blur or material
   changes, no extra chrome in the shell. Switching to **Default** restores the
@@ -76,20 +76,18 @@ is saved automatically and restored on restart, and switching back to
 
 ## Scope
 
-The plugin deliberately ships exactly two features. It **recolors** (four
+The plugin deliberately ships two features: it **recolors** (four starter
 palettes registered into the built-in theme runtime) and it **retypes** (one
-global font stack). It does not restyle the shell: an earlier build also
-carried a glassmorphism layer, a pastel-glow layer, component-level accent
-rules and an npm update checker — all four were removed so DSH's shipped
-design (radii, shadows, translucency, spacing, layout) stays exactly as it
-is. The only stylesheet the browser half installs is the font sheet — a
-constructed `CSSStyleSheet`, so nothing is injected into `<head>` — whose sole
+global font stack). It does not restyle the shell: no glassmorphism, no glow
+layer, no component-level accent rules, no update checker. The only
+stylesheet the browser half installs is the font sheet — a constructed
+`CSSStyleSheet`, so nothing is injected into `<head>` — whose sole
 declarations are `font-family` values and the five shell font tokens.
 
 ## Previews
 
-The four flavors in DeepSeek Harness (headline image above is the
-catwalk composite; each flavor below in full):
+The four starter palettes in DeepSeek Harness (the headline image above is the
+composite; each palette below in full):
 
 <details>
 <summary>🌻 Latte</summary>
@@ -110,58 +108,58 @@ catwalk composite; each flavor below in full):
 
 ## Install
 
+> 📦 The package is distributed from this GitHub repository. It is not
+> published to npm, so use a `github:` spec.
+
 From GitHub (recommended — always the latest):
 
 ```sh
-dsh plugin --profile web add github:zhijun-dai/Catppuccin-dsh-theme
+dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme
 ```
 
-From npm:
+Pin a release or commit when you want a reproducible install:
 
 ```sh
-dsh plugin --profile web add dsh-catppuccin
+dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.1.0
 ```
-
-> 💡 The npm release may lag slightly behind GitHub. For the very latest,
-> use the GitHub install above (pin a branch with `#branch-name`).
 
 For DSH Desktop, target the desktop profile:
 
 ```sh
-dsh plugin --profile desktop add dsh-catppuccin
+dsh plugin --profile desktop add github:snow-palace/dsh-snowpalacetheme
 ```
 
-### dsh-TUI (terminal themes)
-
-The same package also syncs the four Catppuccin themes into your dsh-TUI.
-Install into the TUI profile and they land on the first start:
-
-```sh
-dsh plugin --profile dsh-tui add dsh-catppuccin
-```
-
-Then pick a theme inside the TUI: `/theme catppuccin-mocha`.
-
-> 💡 Installed into a web/desktop profile of a user who also runs dsh-TUI,
-> the themes stay in sync on every web start — no second install needed.
-> No `~/.dsh-tui` on disk? Strict no-op, nothing is created.
-
-Restart the web server afterwards:
+Then restart the web server:
 
 ```sh
 dsh web
 ```
 
+### dsh-TUI (terminal themes)
+
+The same package also syncs the four themes into your dsh-TUI. Install into
+the TUI profile and they land on the first start:
+
+```sh
+dsh plugin --profile dsh-tui add github:snow-palace/dsh-snowpalacetheme
+```
+
+Then pick a theme inside the TUI: `/theme snowpalace-mocha`.
+
+> 💡 Installed into a web/desktop profile of a user who also runs dsh-TUI,
+> the themes stay in sync on every web start — no second install needed.
+> No `~/.dsh-tui` on disk? Strict no-op, nothing is created.
+
 ## Usage
 
 Open the web UI, go to **Settings → General**, and pick one of the four
-Catppuccin flavors (or **Default** to follow the built-in appearance).
-Choice is saved per browser and restored at boot.
+starter palettes (or **Default** to follow the built-in appearance). The
+choice is saved per browser and restored at boot.
 
 ## Global font
 
-The same Settings → General row carries a **Global font** block: it puts one
-editable family stack on every piece of text in the UI — chrome, menus,
+The same **Settings → General** row carries a **Global font** block: it puts
+one editable family stack on every piece of text in the UI — chrome, menus,
 markdown and code as well — instead of the shipped mix of system sans, the
 code stack and the brand face.
 
@@ -217,7 +215,7 @@ with the canvas underneath.
 
 The font must be installed on the machine — a browser never ships glyphs and
 nothing is bundled or downloaded. Turning the switch off restores the
-built-in stack exactly; the choice is persisted like the flavor (localStorage
+built-in stack exactly; the choice is persisted like the palette (localStorage
 plus the `$DSH_HOME` state file).
 
 ## FAQ
@@ -236,7 +234,7 @@ light/dark/system pick in the built-in Appearance row always wins.
 
 **Q: How do I upgrade?**
 
-Re-run the install command (it fetches the newest release), or `git pull` if
+Re-run the install command (it fetches the newest commit), or `git pull` if
 you run the repo from a checkout. Then restart `dsh web`. The plugin itself
 makes no network requests, so there is no in-app update button.
 
@@ -252,18 +250,18 @@ most likely still running an older plugin bundle: the bundle is only fetched
 when the page loads, so **press Ctrl+R once** (your session and history are
 kept). A DSH Desktop window cannot be attached to a debugger, so every apply
 also writes the layer's own state to
-`localStorage["dsh-catppuccin:font-diag"]`; `tools/app-check.ps1` reads that
-report back out of the Desktop window when something needs diagnosing.
+`localStorage["dsh-snowpalacetheme:font-diag"]`; `tools/app-check.ps1` reads
+that report back out of the Desktop window when something needs diagnosing.
 
 ## How it works
 
-The theme definitions are generated from the official
+The starter palettes are generated from the official
 [catppuccin/palette](https://github.com/catppuccin/palette) `palette.json`
 (never hand-edited). `scripts/gen-themes.mjs` maps the 26 Catppuccin colors
-per flavor onto the `--dsw-alias-*` token directory from dsh's
+per palette onto the `--dsw-alias-*` token directory from DSH's
 `@deepseek-ai/dsh-client-ui-theme` stylesheets (including the `--shiki-*`
 syntax palette and the leaked `--dsw-static-deepseek-*` static colors),
-writes the per-flavor token tables to `themes/`, and embeds them into the
+writes the per-palette token tables to `themes/`, and embeds them into the
 browser bundle `lib/client.js`. The dsh-TUI themes come from
 `scripts/gen-tui-themes.mjs`.
 
@@ -275,15 +273,13 @@ inline `:root` tokens rather than an injected `<style>` element, because the
 Desktop window is the target and there is no debugger channel into it — the
 layer is deliberately built out of the channels that are outside `style-src`
 and outside the document's own stylesheet order. The color half works purely
-through the runtime's token tables. An earlier build also shipped a glass
-sheet, a glow sheet, surface-tint rules and an update-check route; all of that
-is gone, and the client sweeps the leftover html attributes, seam markers and
-localStorage keys once, so a session the old bundle already touched comes back
-clean.
-Two verifiers guard the result:
+through the runtime's token tables.
+
+Verifiers and regressions guard the result:
 
 ```sh
 node tools/verify.mjs      # offline: runs the generated bundle in a fake DOM
+node --test tests/          # theme-selection lifecycle regressions
 node tools/verify-gui.mjs  # real GUI: headless Edge + the live session cookie
 ```
 
@@ -293,41 +289,35 @@ tokens, the presenter-rewrite watcher, the shadow-root sweep, a shell that
 refuses inline styles), the artifact-level "minimal surface" checks (font-only
 declarations, no shadow/gradient/blur anywhere), the inject face, persistence,
 host-state hydration, the legacy residue sweep, the row's component tree and
-the host route round-trip.
-`tools/verify-gui.mjs` drives the running GUI, reads the computed font of real
-UI nodes, checks the installed face with canvas metrics, verifies that no
-glass/glow gate or effect stylesheet survives in the live DOM, and toggles the
-Settings row switch. Neither touches npm, and neither one talks to the network
-beyond the local GUI.
+the host route round-trip. `tests/client.test.mjs` covers the theme-selection
+lifecycle: saved-scheme survival across settings reloads, explicit Appearance
+choices winning over a saved scheme, third-party theme handoff, and delayed
+durable hydration. `tools/verify-gui.mjs` drives the running GUI, reads the
+computed font of real UI nodes, checks the installed face with canvas metrics,
+and toggles the Settings row switch. Neither verifier touches npm, and neither
+one talks to the network beyond the local GUI.
 
 Inside DSH Desktop the window cannot be attached to a debugger, so the layer
 also reports its own view of itself (gate, sheet, inline tokens, computed
-families, install probes) to `localStorage["dsh-catppuccin:font-diag"]` on every
-apply. `tools/app-check.ps1` reads that report out of the Desktop window's
-Local Storage log and captures the window, which is how a Desktop-only
-regression gets diagnosed.
+families, install probes) to
+`localStorage["dsh-snowpalacetheme:font-diag"]` on every apply.
+`tools/app-check.ps1` reads that report out of the Desktop window's Local
+Storage log and captures the window, which is how a Desktop-only regression
+gets diagnosed.
 
 ## 💝 Thanks to
 
-- [zhijun-dai](https://github.com/zhijun-dai)
-- [Catppuccin](https://github.com/catppuccin)
-- [KinGao294/dsh-skin](https://github.com/KinGao294/dsh-skin) — the reference theme plugin this port is modeled on
+- [snow-palace](https://github.com/snow-palace) — maintainer
+- [zhijun-dai](https://github.com/zhijun-dai) — the original
+  [dsh-catppuccin](https://github.com/zhijun-dai/Catppuccin-dsh-theme) this
+  project grew out of
+- [Catppuccin](https://github.com/catppuccin) — the starter palette and its
+  official color data
+- [KinGao294/dsh-skin](https://github.com/KinGao294/dsh-skin) — the reference
+  theme plugin this port is modeled on
 - [DeepSeek](https://github.com/deepseek-ai)
 
 <p align="center">
-	🏆 Listed on <a href="https://github.com/awesome-dsh-plugin/awesome-dsh-plugin">Awesome DSH Plugin</a>
-</p>
-
-&nbsp;
-
-<p align="center">
-	<img src="https://raw.githubusercontent.com/catppuccin/catppuccin/main/assets/footers/gray0_ctp_on_line.svg?sanitize=true" />
-</p>
-
-<p align="center">
-	Copyright &copy; 2026-present <a href="https://github.com/zhijun-dai" target="_blank">zhijun-dai</a>
-</p>
-
-<p align="center">
-	<a href="https://github.com/zhijun-dai/Catppuccin-dsh-theme/blob/main/LICENSE"><img src="https://img.shields.io/static/v1.svg?style=for-the-badge&label=License&message=MIT&logoColor=d9e0ee&colorA=363a4f&colorB=b7bdf8"/></a>
+	Copyright &copy; 2026-present <a href="https://github.com/snow-palace" target="_blank">snow-palace</a><br/>
+	Based on dsh-catppuccin by <a href="https://github.com/zhijun-dai" target="_blank">zhijun-dai</a>, MIT licensed.
 </p>

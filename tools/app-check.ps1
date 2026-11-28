@@ -2,7 +2,7 @@
 # fix can be judged from evidence instead of from how it looks.
 #
 # The plugin writes its computed state to localStorage under
-# dsh-catppuccin:font-diag; the desktop renderer is not reachable over the
+# dsh-snowpalacetheme:font-diag; the desktop renderer is not reachable over the
 # DevTools protocol, so its Local Storage log is the only channel out.
 $ErrorActionPreference = 'Continue'
 Add-Type -AssemblyName System.Drawing
@@ -46,7 +46,7 @@ $buffer = New-Object byte[] $stream.Length
 [void]$stream.Read($buffer, 0, $stream.Length)
 $stream.Close()
 $text = [System.Text.Encoding]::UTF8.GetString($buffer)
-$key = 'dsh-catppuccin:font-diag'
+$key = 'dsh-snowpalacetheme:font-diag'
 $at = $text.LastIndexOf($key)
 Write-Output ("log bytes={0} mtime={1}" -f $buffer.Length, (Get-Item $log).LastWriteTime)
 if ($at -lt 0) {

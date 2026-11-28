@@ -1,6 +1,6 @@
 {
-  "id": "catppuccin-mocha",
-  "name": "Mocha",
+  "id": "snowpalace-mocha",
+  "name": "Snow Palace Mocha",
   "colorScheme": "dark",
   "tokens": {
     "--dsw-static-neutral-bluish-50": "color-mix(in srgb, #cdd6f4 50%, #bac2de)",

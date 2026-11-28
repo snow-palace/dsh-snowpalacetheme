@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Generate themes/tui/catppuccin-*.json — Catppuccin themes for dsh-TUI
- * (dropped into ~/.dsh-tui/themes/, see dsh-TUI docs/themes.md). The
+ * Generate themes/tui/snowpalace-*.json — Snow Palace starter themes (built
+ * from the Catppuccin palette) for dsh-TUI, dropped into
+ * ~/.dsh-tui/themes/ (see dsh-TUI docs/themes.md). The
  * colour plan mirrors the official @catppuccin/vscode conventions, same as
  * our web half's shiki mapping: syntax = keyword mauve / string green /
  * comment overlay2 / number peach / function blue / type yellow / variable
@@ -211,11 +212,11 @@ for (const { id, label, base } of FLAVORS) {
     if (!HEX_VALUE.test(value)) throw new Error(`${id}: bad value for ${key}: ${value}`)
   }
 
-  const file = join(OUT_DIR, `catppuccin-${id}.json`)
+  const file = join(OUT_DIR, `snowpalace-${id}.json`)
   writeFileSync(
     file,
     `${JSON.stringify(
-      { name: `catppuccin-${id}`, displayName: `Catppuccin ${label}`, base, colors },
+      { name: `snowpalace-${id}`, displayName: `Snow Palace ${label}`, base, colors },
       null,
       2,
     )}\n`,

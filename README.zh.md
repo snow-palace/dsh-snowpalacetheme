@@ -1,16 +1,13 @@
 <h3 align="center">
-	<img src="https://raw.githubusercontent.com/catppuccin/catppuccin/main/assets/logos/exports/1544x1544_circle.png" width="100" alt="Logo"/><br/>
-	<img src="https://raw.githubusercontent.com/catppuccin/catppuccin/main/assets/misc/transparent.png" height="30" width="0px"/>
-	DeepSeek Harness 的 <a href="https://github.com/deepseek-ai/deepseek-harness">Catppuccin</a> 主题
-	<img src="https://raw.githubusercontent.com/catppuccin/catppuccin/main/assets/misc/transparent.png" height="30" width="0px"/>
+	<img src="icon.svg" width="72" alt="Snow Palace"/><br/>
+	DeepSeek Harness 的 <a href="https://github.com/deepseek-ai/deepseek-harness">Snow Palace</a> 主题
 </h3>
 
 <p align="center">
-	<a href="https://github.com/zhijun-dai/Catppuccin-dsh-theme/stargazers"><img src="https://img.shields.io/github/stars/zhijun-dai/Catppuccin-dsh-theme?colorA=363a4f&colorB=b7bdf8&style=for-the-badge"></a>
-	<a href="https://github.com/zhijun-dai/Catppuccin-dsh-theme/issues"><img src="https://img.shields.io/github/issues/zhijun-dai/Catppuccin-dsh-theme?colorA=363a4f&colorB=f5a97f&style=for-the-badge"></a>
-	<a href="https://github.com/zhijun-dai/Catppuccin-dsh-theme/contributors"><img src="https://img.shields.io/github/contributors/zhijun-dai/Catppuccin-dsh-theme?colorA=363a4f&colorB=a6da95&style=for-the-badge"></a>
-	<a href="https://www.npmjs.com/package/dsh-catppuccin"><img src="https://img.shields.io/npm/v/dsh-catppuccin?colorA=363a4f&colorB=a6da95&style=for-the-badge"></a>
-	<a href="https://www.npmjs.com/package/dsh-catppuccin"><img src="https://img.shields.io/npm/dt/dsh-catppuccin?colorA=363a4f&colorB=f5a97f&style=for-the-badge"></a>
+	<a href="https://github.com/snow-palace/dsh-snowpalacetheme/stargazers"><img src="https://img.shields.io/github/stars/snow-palace/dsh-snowpalacetheme?colorA=363a4f&colorB=89b4fa&style=for-the-badge"></a>
+	<a href="https://github.com/snow-palace/dsh-snowpalacetheme/issues"><img src="https://img.shields.io/github/issues/snow-palace/dsh-snowpalacetheme?colorA=363a4f&colorB=f5a97f&style=for-the-badge"></a>
+	<a href="https://github.com/snow-palace/dsh-snowpalacetheme/contributors"><img src="https://img.shields.io/github/contributors/snow-palace/dsh-snowpalacetheme?colorA=363a4f&colorB=a6da95&style=for-the-badge"></a>
+	<a href="https://github.com/snow-palace/dsh-snowpalacetheme/blob/main/LICENSE"><img src="https://img.shields.io/static/v1.svg?style=for-the-badge&label=License&message=MIT&colorA=363a4f&colorB=b7bdf8"></a>
 </p>
 
 <p align="center">
@@ -18,13 +15,14 @@
 </p>
 
 <p align="center">
-	<img src="assets/preview.webp" width="100%" alt="Catppuccin 四主题下的 DeepSeek Harness"/>
+	<img src="assets/preview.webp" width="100%" alt="Snow Palace 四套初始配色下的 DeepSeek Harness"/>
 </p>
 
 ## 目录
 
 - [简介](#简介)
 - [特性](#特性)
+- [范围](#范围)
 - [预览](#预览)
 - [安装](#安装)
 - [使用](#使用)
@@ -35,30 +33,31 @@
 
 ## 简介
 
-🐱 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
-的 [Catppuccin](https://github.com/catppuccin/catppuccin) 主题插件——一个包同时适配
-**Web GUI**（`dsh web`）、**DSH Desktop** 与 **dsh-TUI** 终端：
+❄️ **Snow Palace** 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
+的主题与字体插件——一个包同时适配 **Web GUI**（`dsh web`）、**DSH Desktop**
+与 **dsh-TUI**：
 
-- **Web / 桌面端**：整个界面用官方 26 色粉彩盘的 token 重新上色。
-- **dsh-TUI**：四套官方主题色板安装时自动同步到 `~/.dsh-tui/themes/`。
+- **Web / 桌面端**：四套初始配色——**Latte**、**Frappé**、**Macchiato**、
+  **Mocha**——注册进内置主题系统，另有一条覆盖全部界面文字的全局字体层。
+- **dsh-TUI**：四套主题在安装时和每次启动时同步到 `~/.dsh-tui/themes/`。
 
-内置 Catppuccin 四个风味——**Latte**、**Frappé**、**Macchiato**、**Mocha**——
-接入官方主题系统，与内置浅色 / 深色 / 跟随系统平级，在 **设置 → 常规 → 外观**
-下方提供一行 **Catppuccin** 一键切换。选择自动保存、重启自动恢复；
-切回**默认**即逐像素还原内置外观，卸载零残留。
+四套初始配色取自官方 [Catppuccin](https://github.com/catppuccin/catppuccin)
+的 26 色粉彩盘；插件本身独立命名，后续会在这里继续增加新的配色方案。
+配色切换与内置浅色 / 深色 / 跟随系统平级，位于 **设置 → 通用**。选择自动保存、
+重启自动恢复；切回**默认**即逐像素还原内置外观。
 
 ## 特性
 
-- 🎨 **完整的 Catppuccin 颜色**——每个值都是官方色盘颜色（或色盘内混色），
-  界面没有默认的 DeepSeek 蓝灰。颜色走主题系统自己的 token 通道，
-  凡是用 token 上色的元素都会跟着风味走。
+- 🎨 **完整的配色覆盖**——每个值都来自当前初始配色（或配色内混色），
+  界面不会漏出默认的 DeepSeek 蓝灰。颜色走主题系统自己的 token 通道，
+  凡是用 token 上色的元素都会跟着当前方案走。
 - 💻 **dsh-TUI 终端主题**——一条命令装进终端客户端，启动自动同步四套主题，
   见 [安装 · dsh-TUI](#dsh-tui-终端主题)。
 - 🔤 **全局字体**——界面里所有文字（含菜单与代码）统一走一条可编辑的字体栈
   （`JetBrains Maple Mono`，回退 `Maple Mono`），带本机安装检测与实时预览，
   见 [全局字体](#全局字体)。
 - 🧠 **记住你的选择**——重启自动恢复，宿主重新断言偏好也不丢；
-  关闭时还原你原本的浅色 / 深色偏好，而不是强制"跟随系统"。
+  关闭时还原你原本的浅色 / 深色偏好，而不是强制“跟随系统”。
 - 🗄️ **双层持久化**——DSH Desktop 每次启动换随机端口、localStorage 清空，
   选择依然从 `$DSH_HOME` 恢复。
 - ⚙️ **零侵入**——只碰颜色和字体：不注入任何组件级 CSS，不改圆角、阴影、
@@ -66,16 +65,15 @@
 
 ## 范围
 
-这个插件只做两件事：**上色**（四套色板注册进内置主题系统）和**换字体**
-（一条全局字体栈）。它不改外壳设计：早期版本还带玻璃拟态层、粉彩光效层、
-组件级染色规则和 npm 更新检查，这四项已全部删除，DSH 原本的设计
-（圆角、阴影、半透明、间距、布局）原样保留。浏览器端唯一安装的样式表就是
-字体表——一张构造 `CSSStyleSheet`，不会往 `<head>` 里插任何东西——
-里面只有 `font-family` 取值和外壳的五个字体 token。
+这个插件只做两件事：**上色**（四套初始配色注册进内置主题系统）和**换字体**
+（一条全局字体栈）。它不改外壳设计：没有玻璃拟态层、没有粉彩光效层、
+没有组件级染色规则、没有更新检查。浏览器端唯一安装的样式表就是字体表——
+一张构造 `CSSStyleSheet`，不会往 `<head>` 里插任何东西——里面只有
+`font-family` 取值和外壳的五个字体 token。
 
 ## 预览
 
-四个风味在 DeepSeek Harness 中的实际效果（文首大图为四主题合成）：
+四套初始配色在 DeepSeek Harness 中的实际效果（文首大图为四主题合成）：
 
 <details>
 <summary>🌻 Latte（浅色）</summary>
@@ -96,41 +94,25 @@
 
 ## 安装
 
+> 📦 本包从 GitHub 仓库分发，未发布到 npm，请使用 `github:` 形式安装。
+
 从 GitHub 安装（推荐——始终最新）：
 
 ```sh
-dsh plugin --profile web add github:zhijun-dai/Catppuccin-dsh-theme
+dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme
 ```
 
-从 npm 安装：
+需要可复现的版本时固定 tag 或 commit：
 
 ```sh
-dsh plugin --profile web add dsh-catppuccin
+dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.1.0
 ```
-
-> 💡 npm 版本可能比 GitHub 滞后一点。想要最新版用上面的 GitHub 安装
-> （可用 `#分支名` 锁定分支）。
 
 DSH Desktop 用户装到桌面 profile：
 
 ```sh
-dsh plugin --profile desktop add dsh-catppuccin
+dsh plugin --profile desktop add github:snow-palace/dsh-snowpalacetheme
 ```
-
-### dsh-TUI 终端主题
-
-同一个包也会把四套 Catppuccin 主题同步进 dsh-TUI。装进 TUI profile，
-首次启动即生效：
-
-```sh
-dsh plugin --profile dsh-tui add dsh-catppuccin
-```
-
-在 TUI 里切换：`/theme catppuccin-mocha`。
-
-> 💡 如果你同时用 Web / Desktop 和 dsh-TUI，装到 web profile 也会在每次
-> 启动时保持 TUI 主题同步，无需二次安装。磁盘上没有 `~/.dsh-tui`？
-> 严格 no-op，不会创建任何东西。
 
 装完重启 web 服务：
 
@@ -138,150 +120,159 @@ dsh plugin --profile dsh-tui add dsh-catppuccin
 dsh web
 ```
 
+### dsh-TUI 终端主题
+
+同一个包也会把四套主题同步进 dsh-TUI。装进 TUI profile，首次启动即生效：
+
+```sh
+dsh plugin --profile dsh-tui add github:snow-palace/dsh-snowpalacetheme
+```
+
+在 TUI 里切换：`/theme snowpalace-mocha`。
+
+> 💡 如果你同时用 Web / Desktop 和 dsh-TUI，装到 web profile 也会在每次
+> 启动时保持 TUI 主题同步，无需二次安装。磁盘上没有 `~/.dsh-tui`？
+> 严格 no-op，不会创建任何东西。
+
 ## 使用
 
-打开 Web UI，进入 **设置 → 常规**，选择四个 Catppuccin 风味之一
-（选「默认」恢复内置外观）。选择按浏览器保存，启动时自动恢复。
+打开 Web UI，进入 **设置 → 通用**，在 Snow Palace 一行里选四套初始配色之一
+（或选**默认**跟随内置外观）。选择按浏览器保存，启动时自动恢复。
 
 ## 全局字体
 
-同一行里还有一块 **全局字体**：把界面上所有文字——外壳、菜单、Markdown，
-以及代码——统一到一条可编辑的字体栈，替换掉 DSH 原本混用的系统无衬线、
-代码字体和品牌字体。
+同一行 **设置 → 通用** 里还有 **全局字体** 区块：它把一条可编辑的字体栈
+应用到界面里的所有文字——外壳、菜单、Markdown 和代码——取代原本
+系统无衬线、代码字体和品牌字的混合。
 
 | 字段 | 默认值 | 说明 |
 | --- | --- | --- |
-| 主字体 | `JetBrains Maple Mono` | JetBrains Mono 与 Maple Mono 的合并版，自带中文，所以界面和代码共用一个字体栈，不需要单独的代码字体。 |
-| 回退字体 | `Maple Mono` | 主字体缺失或缺字形时使用。 |
-| 内置回退链 | `Maple Mono NF`、`Maple Mono Normal NF CN`、`ui-monospace`、`SFMono-Regular`、`Consolas`、`PingFang SC`、`Microsoft YaHei`、`monospace` | Maple Mono 安装包实际注册的族名（Windows 包注册的是 `Maple Mono Normal NF CN`，所以裸名 `Maple Mono` 不是每台机器都有），之后是平台等宽链。 |
+| 主字体 | `JetBrains Maple Mono` | JetBrains Mono + Maple Mono 合并版，带 CJK，一条栈同时覆盖界面与代码，不需要单独的代码字体。 |
+| 回退字体 | `Maple Mono` | 主字体缺失或缺字时使用。 |
+| 内置尾部 | `Maple Mono NF`、`Maple Mono Normal NF CN`、`ui-monospace`、`SFMono-Regular`、`Consolas`、`PingFang SC`、`Microsoft YaHei`、`monospace` | Maple Mono 实际注册的名字（Windows 安装包注册的是 `Maple Mono Normal NF CN`，裸 `Maple Mono` 并非每台机器都有），再接平台字体链。 |
 
-两个字体名都可编辑，输入即时生效；**恢复默认字体** 把上面两个名字写回去。
-这一块还给出：
+两个字体字段都可以编辑，每次按键即时生效；**恢复默认字体** 会还原上表
+的两个名字。区块还会显示：
 
-- **本机检测**——按名字给出安装徽标。浏览器只能告诉你这台机器真正解析到了什么，
-  所以检测用 canvas 度量与三个通用基线对比；当手填的回退名在本机未注册、
-  但回退链里的别名命中时，徽标会写「未安装（回退链已覆盖）」而不是当成缺失，
-  并在下面写出真正命中的族名。
-- **字体预览**——用生成的字体栈渲染的示例文字。
-- **字体栈**——最终生成的完整 `font-family` 值。
+- **本机检测**——逐个字体名的安装状态徽章。浏览器只能告诉你这台机器
+  实际解析到什么，所以探针用 canvas 度量把字体名和三个通用基线对比；
+  当输入的回退名不是已注册字体、但尾部某个别名命中时，徽章会显示
+  “回退链已覆盖”，并给出实际命中的字体族。
+- **预览**——用最终字体栈绘制的示例文字。
+- **字体栈**——完整生成的 `font-family` 值。
 
-生效方式走 CSSOM，而不是注入 `<style>` 元素；两层都由同一个
-`html[data-dsh-font="on"]` 属性开关控制，所以开关只是一次属性翻转，不重写样式表：
+生效方式——字体层通过 CSSOM 安装，而不是插入 `<style>` 元素，整体由
+`html[data-dsh-font="on"]` 一个属性控制，所以开关只是一次翻转，不会反复
+重建样式表：
 
-1. **内联 token 层**——把外壳自己的字体变量（`--dsw-font-family`、
+1. **内联 token**——把外壳自己的字体变量（`--dsw-font-family`、
    `--dsw-font-family-brand`、`--ds-font-family-code`，以及文档预览用的
-   `--dsw-font`、`--dsw-font-mono`）以 `<html>` 和 `<body>` 上的内联
-   `!important` 自定义属性写入。内联自定义属性会继承进 shadow tree，
-   并且优先于外壳样式表和主题呈现器自己写的内联 token，所以外壳用 `font:`
-   简写拼出来的一切都会跟随；如果主题重绘时把它改写回去，
-   一个小型 mutation 监听会把它抢回来；
-2. **强制层**——一张构造样式表（`document.adoptedStyleSheets`）带上同样的
-   token 规则，并对每个元素加 `font-family: … !important`，特异性高于任何
-   class/id 级规则，兜住那些写死字体族或内联设置字体的组件；
-   它同时会被适配进文档里出现的每个 shadow root。
+   `--dsw-font`、`--dsw-font-mono`）以 `!important` 内联自定义属性写到
+   `<html>` 和 `<body>` 上。内联自定义属性会继承进 shadow tree，并压过
+   外壳样式表和主题呈现器的内联 token 写入，因此外壳用 `font:` 简写
+   构建的一切都会跟随；一个小的 mutation watcher 会在主题重绘改写这些
+   属性时把它们拿回来；
+2. **强制层**——一张构造样式表（`document.adoptedStyleSheets`）携带同样的
+   token 规则，并对每个元素施加 `font-family: … !important`，特异性高于
+   任何 class / id 级规则，用来兜住硬编码字体族或内联设置字体的组件。
+   它也会被注入文档中已经存在的每个 shadow root。
 
-这两条通道都是 CSSOM 写入：与 `<style>` 元素不同，它们不受 `style-src` 管辖，
-所以即使窗口拒绝内联样式——那会让基于元素的实现在配色照常生效的情况下字体静默失效——
-字体也不会掉。只有在不支持构造样式表的环境里才回退到那一个 `<style>` 元素。
+两条通道都是 CSSOM 写入。与 `<style>` 元素不同，它们不受 `style-src`
+限制，所以一个拒绝内联样式的窗口——会让基于元素的方案静默失效、但配色
+仍然工作——也无法把字体丢掉。构造样式表不可用时，插件回退到那一个
+`<style>` 元素。
 
-SVG、canvas、图片、视频、iframe 和 pdf.js 的文字层保持自己的字体：
-它们画的是图形而不是文字，而 PDF 文字层必须保留文档自身的度量，
-否则选择框会和下面的画布错位。
+SVG、canvas、图片、视频、iframe 和 pdf.js 的文字层保留自己的字体：
+它们画的是几何而不是排版，PDF 文字层还必须保持文档自身的度量，才能让
+选择框和下面的画布对齐。
 
-字体必须装在电脑上——浏览器不会自带字形，插件也不打包、不下载任何字体文件。
-关掉开关会逐像素还原内置字体栈；字体选择与主题一样双层持久化
-（localStorage + `$DSH_HOME` 状态文件）。
+字体必须安装在这台机器上——浏览器不会自带字形，插件也不打包或下载字体。
+关闭开关会精确还原内置字体栈；字体选择和配色一样持久化（localStorage
+加 `$DSH_HOME` 状态文件）。
 
 ## 常见问题
 
-**Q：装完在设置里看不到 Catppuccin 行？**
+**Q：装了插件，但设置里看不到主题？**
 
-确认装进了 `dsh web` 实际使用的 profile（上面的 `--profile web`），
+确认装进了 `dsh web` 实际运行的 profile（上面用的是 `--profile web`），
 装完重启 `dsh web`。
 
 **Q：选择是怎么记住的？**
 
-存两层：浏览器 `localStorage`（即时）+ Desktop 场景下 `$DSH_HOME`
-下的小文件（耐久）——所以重启、切模型、Desktop 换端口都不丢。
-你在内置外观行显式选的浅色 / 深色永远优先。
+浏览器 `localStorage` 是即时层；桌面端还有 `$DSH_HOME` 下的一份小状态文件，
+所以重启、切换模型、Desktop 每次换端口都不会丢。内置外观行里你显式选的
+浅色 / 深色 / 跟随系统始终优先。
 
 **Q：怎么升级？**
 
-重跑一次安装命令（会拉到最新版），从仓库检出运行的直接 `git pull`，
-然后重启 `dsh web`。插件自身不发起任何网络请求，所以没有应用内升级按钮。
+重新执行安装命令（会取最新 commit），或者在 checkout 里 `git pull`，
+然后重启 `dsh web`。插件本身不发网络请求，所以没有应用内更新按钮。
 
-**Q：配色生效了，但字体没变？**
+**Q：配色生效了，但字体没变。**
 
-先看设置行里的 **本机检测**：如果主字体那枚徽标是「未检测到」，
-说明这台机器没有注册这个族名，换一个实际装了的名字即可（Windows 上 Maple Mono
-安装包注册的是 `Maple Mono Normal NF CN`，裸名 `Maple Mono` 常常不存在）。
+先看设置行里的**本机检测**徽章：如果主字体显示*未检测到*，说明这台机器
+没有注册这个字体族——换一个已注册的名字（Windows 的 Maple Mono 安装包
+注册的是 `Maple Mono Normal NF CN`，裸 `Maple Mono` 往往不存在）。
 
-如果主字体明明装了却没生效，多半是窗口还在跑旧版插件包：插件包只在页面加载时抓取，
-**按一次 Ctrl+R 刷新窗口**（会话记录不会丢）。DSH Desktop 窗口无法附加调试器，
-所以插件每次生效都会把自己的状态写进 `localStorage["dsh-catppuccin:font-diag"]`，
-用 `tools/app-check.ps1` 可以把这份报告读出来定位。
+如果主字体确实装了还是没变化，窗口多半还在跑旧的插件 bundle：bundle 只在
+页面加载时拉取，**按一次 Ctrl+R**（会话和历史都会保留）。DSH Desktop 窗口
+无法附加调试器，所以每次应用也会把字体层的自身状态写到
+`localStorage["dsh-snowpalacetheme:font-diag"]`；`tools/app-check.ps1`
+会从 Desktop 窗口的 Local Storage 日志里读回这份报告，用于诊断只在桌面端
+出现的问题。
 
 ## 工作原理
 
-主题定义由官方 [catppuccin/palette](https://github.com/catppuccin/palette)
-的 `palette.json` 生成（不手改色值）。`scripts/gen-themes.mjs` 把每个风味的
-26 个 Catppuccin 颜色映射到 dsh `@deepseek-ai/dsh-client-ui-theme` 样式表的
-`--dsw-alias-*` token 目录（含 `--shiki-*` 语法高亮色和泄漏的
-`--dsw-static-deepseek-*` 静态色），写出 `themes/` 下的逐风味 token 表，
-并内嵌进浏览器端 bundle `lib/client.js`。dsh-TUI 主题由
+初始配色由官方 [catppuccin/palette](https://github.com/catppuccin/palette)
+的 `palette.json` 生成（不手改）。`scripts/gen-themes.mjs` 把每套配色的
+26 个 Catppuccin 颜色映射到 DSH `@deepseek-ai/dsh-client-ui-theme` 样式表
+里的 `--dsw-alias-*` token 目录（包括 `--shiki-*` 语法色板和泄漏出来的
+`--dsw-static-deepseek-*` 静态色），把每套 token 表写到 `themes/`，
+再嵌进浏览器 bundle `lib/client.js`。dsh-TUI 主题由
 `scripts/gen-tui-themes.mjs` 生成。
 
-全局字体这一层不需要生成步骤：它手写在 `lib/client.tpl.js` 里
-（`buildFontCss` / `buildFontStack` / `applyFontState`），随模板一起进入
-bundle。它是浏览器端唯一的样式表，而且是以构造 `CSSStyleSheet` 加 `:root`
-内联 token 安装的，不是注入 `<style>` 元素——因为目标是 DSH Desktop 窗口，
-而那个窗口没有可附加的调试通道，所以这一层刻意只使用不受 `style-src` 管辖、
-也不受文档样式表顺序影响的通道。上色那一半完全走主题系统自己的 token 表。
-早期版本还带玻璃样式表、光效样式表、组件染色规则和更新检查路由，现在全部删除；
-客户端会做一次残留清扫（html 属性、接缝标记、localStorage 键），
-所以旧版本跑过的会话也能回到干净状态。两个校验脚本守着结果：
+全局字体层不需要生成步骤：它手写在 `lib/client.tpl.js`
+（`buildFontCss` / `buildFontStack` / `applyFontState`），随模板进入 bundle。
+它是浏览器端唯一的样式表，通过构造 `CSSStyleSheet` 加内联 `:root` token
+安装，而不是注入 `<style>`，因为目标是 Desktop 窗口、没有调试通道——
+字体层刻意只用 `style-src` 之外、文档自身样式表顺序之外的通道。
+颜色部分只走运行时的 token 表。
+
+验证与回归：
 
 ```sh
-node tools/verify.mjs      # 离线：在假 DOM 里真实执行生成的 bundle
-node tools/verify-gui.mjs  # 真机：无头 Edge + 本机会话 cookie
+node tools/verify.mjs      # 离线：在假 DOM 里运行生成的 bundle
+node --test tests/          # 主题选择生命周期的回归测试
+node tools/verify-gui.mjs  # 真实 GUI：无头 Edge + 实时会话 cookie
 ```
 
-`tools/verify.mjs` 在假 DOM 与假 cordis 上下文里跑生成的客户端 bundle——
-启动、每条字体投递通道（构造样式表、内联 token、主题改写监听、
-shadow root 适配、拒绝内联样式的外壳）、产物级「最小面」检查
-（只声明字体、全产物无阴影 / 渐变 / 模糊）、注入面、持久化、宿主状态水合、
-旧残留清扫、设置行的组件树、宿主路由往返；`tools/verify-gui.mjs`
-驱动正在运行的 GUI，读取真实 UI 节点的计算字体、用 canvas 度量确认真装了字形，
-确认线上 DOM 里没有玻璃 / 光效开关和效果样式表，并点掉再点开设置行里的开关。
-两者都不访问外网（只连本机 GUI）。
+`tools/verify.mjs` 在假 DOM 和 cordis 上下文里执行生成的客户端 bundle——
+启动、每条字体投递通道（构造样式表、内联 token、主题重写 watcher、
+shadow root 扫描、拒绝内联样式的外壳）、产物级“最小表面”检查
+（只允许字体声明，任何地方不得出现 shadow / gradient / blur）、inject 面、
+持久化、宿主状态水合、旧残留清扫、设置行组件树和宿主路由往返。
+`tests/client.test.mjs` 覆盖主题选择生命周期：保存的配色在设置重载后存活、
+显式外观选择压过保存的配色、第三方主题交接、延迟的持久化水合。
+`tools/verify-gui.mjs` 驱动运行中的 GUI，读取真实 UI 节点的计算字体，
+用 canvas 度量检查安装状态，并切换设置行开关。两个验证器都不碰 npm，
+除本地 GUI 外不访问网络。
 
-DSH Desktop 窗口无法附加调试器，所以这一层每次生效都会把自己的状态
-（开关、样式表、内联 token、各节点的计算字体、安装探测）写进
-`localStorage["dsh-catppuccin:font-diag"]`。`tools/app-check.ps1`
-从 Desktop 窗口的 Local Storage 日志里读出这份报告并抓取窗口截图，
-Desktop 专有的回归就是这样定位的。
+DSH Desktop 窗口无法附加调试器，所以字体层每次应用也会把自己的状态
+（开关、样式表、内联 token、计算出的字体族、安装探针）写到
+`localStorage["dsh-snowpalacetheme:font-diag"]`。`tools/app-check.ps1`
+从 Desktop 窗口的 Local Storage 日志里读出报告并截图，用于诊断只出现在
+桌面端的问题。
 
 ## 💝 致谢
 
-- [zhijun-dai](https://github.com/zhijun-dai)
-- [Catppuccin](https://github.com/catppuccin)
-- [KinGao294/dsh-skin](https://github.com/KinGao294/dsh-skin) — 本插件的参考实现
+- [snow-palace](https://github.com/snow-palace) — 维护者
+- [zhijun-dai](https://github.com/zhijun-dai) — 本项目由原
+  [dsh-catppuccin](https://github.com/zhijun-dai/Catppuccin-dsh-theme) 发展而来
+- [Catppuccin](https://github.com/catppuccin) — 初始配色及其官方颜色数据
+- [KinGao294/dsh-skin](https://github.com/KinGao294/dsh-skin) — 本移植参考的主题插件
 - [DeepSeek](https://github.com/deepseek-ai)
 
 <p align="center">
-	🏆 已收录于 <a href="https://github.com/awesome-dsh-plugin/awesome-dsh-plugin">Awesome DSH Plugin</a>
-</p>
-
-&nbsp;
-
-<p align="center">
-	<img src="https://raw.githubusercontent.com/catppuccin/catppuccin/main/assets/footers/gray0_ctp_on_line.svg?sanitize=true" />
-</p>
-
-<p align="center">
-	Copyright &copy; 2026-present <a href="https://github.com/zhijun-dai" target="_blank">zhijun-dai</a>
-</p>
-
-<p align="center">
-	<a href="https://github.com/zhijun-dai/Catppuccin-dsh-theme/blob/main/LICENSE"><img src="https://img.shields.io/static/v1.svg?style=for-the-badge&label=License&message=MIT&logoColor=d9e0ee&colorA=363a4f&colorB=b7bdf8"/></a>
+	Copyright &copy; 2026-present <a href="https://github.com/snow-palace" target="_blank">snow-palace</a><br/>
+	基于 <a href="https://github.com/zhijun-dai" target="_blank">zhijun-dai</a> 的 dsh-catppuccin，MIT 许可。
 </p>

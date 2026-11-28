@@ -1,5 +1,5 @@
 /**
- * dsh-catppuccin — real-GUI verifier for the global-font feature.
+ * dsh-snowpalacetheme — real-GUI verifier for the global-font feature.
  *
  * Drives the running dsh Web GUI in headless Edge over the DevTools protocol
  * (mints the loopback session cookie from this machine's credential record, the
@@ -164,12 +164,12 @@ const probeExpression = `(() => {
     installed[family] = baselines.every((baseline) => Math.abs(width - baseline) > 0.5);
   }
   const adopted = [...document.adoptedStyleSheets];
-  const diagRaw = localStorage.getItem('dsh-catppuccin:font-diag');
+  const diagRaw = localStorage.getItem('dsh-snowpalacetheme:font-diag');
   return {
     gate: document.documentElement.dataset.dshFont ?? null,
     adoptedSheets: adopted.length,
     sheetRules: adopted.reduce((total, sheet) => total + sheet.cssRules.length, 0),
-    styleTag: document.getElementById('dsh-catppuccin-font') !== null,
+    styleTag: document.getElementById('dsh-snowpalacetheme-font') !== null,
     tokenInline: document.documentElement.style.getPropertyValue('--dsw-font-family'),
     tokenPriority: document.documentElement.style.getPropertyPriority('--dsw-font-family'),
     tokenComputed: getComputedStyle(document.documentElement).getPropertyValue('--dsw-font-family'),
@@ -233,10 +233,10 @@ try {
     const bubble = document.querySelector('[class$="_userStack"] [class$="_bubble"]');
     return {
       residueAttrs,
-      pluginSheets: sheets.filter((text) => text.includes('data-dsh-font') || text.includes('dsh-catppuccin')).length,
-      fontStyleElements: document.getElementById('dsh-catppuccin-font') !== null ? 1 : 0,
+      pluginSheets: sheets.filter((text) => text.includes('data-dsh-font') || text.includes('dsh-snowpalacetheme')).length,
+      fontStyleElements: document.getElementById('dsh-snowpalacetheme-font') !== null ? 1 : 0,
       adoptedSheets: document.adoptedStyleSheets.length,
-      effectSheets: sheets.filter((text) => text.includes('data-dsh-glass') || text.includes('data-dsh-glow') || text.includes(':not(#dsh-catppuccin)')).length,
+      effectSheets: sheets.filter((text) => text.includes('data-dsh-glass') || text.includes('data-dsh-glow') || text.includes(':not(#dsh-snowpalacetheme)')).length,
       frameImage: frame === null ? 'no-frame' : getComputedStyle(frame).backgroundImage,
       bubbleShadow: bubble === null ? 'no-bubble' : getComputedStyle(bubble).boxShadow
     };

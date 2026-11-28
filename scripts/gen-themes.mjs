@@ -1,4 +1,4 @@
-// Generates themes/catppuccin-<flavor>.json and lib/client.js from
+// Generates themes/snowpalace-<flavor>.json and lib/client.js from
 // palette/palette.json. Run from the repo root: node scripts/gen-themes.mjs
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -97,7 +97,7 @@ const TOKEN_MAPS = {
     '--dsw-alias-interactive-bg-hover-danger': { color: 'red', alpha: 0.15 },
     '--dsw-alias-interactive-bg-hover-solid': 'surface1',
     // code block surface one step below the page background, exactly
-    // like catppuccin-vscode's textCodeBlock.background (= mantle)
+    // like snowpalace-vscode's textCodeBlock.background (= mantle)
     '--dsw-alias-markdown-code-block': 'mantle',
     '--dsw-alias-markdown-code-block-banner': 'surface0',
     '--dsw-alias-markdown-code-segment-selected': 'surface0',
@@ -146,7 +146,7 @@ const TOKEN_MAPS = {
     '--shiki-background': 'mantle',
     '--shiki-token-constant': 'peach',
     '--shiki-token-string': 'green',
-    // comment/punctuation brightened to match catppuccin-vscode (its
+    // comment/punctuation brightened to match snowpalace-vscode (its
     // comment is overlay2, punctuation inherits text); link goes blue;
     // the diff trio was completely unmapped before
     '--shiki-token-comment': 'overlay2',
@@ -283,10 +283,10 @@ const TOKEN_MAPS = {
 }
 
 const FLAVORS = [
-  { key: 'latte', id: 'catppuccin-latte', colorScheme: 'light' },
-  { key: 'frappe', id: 'catppuccin-frappe', colorScheme: 'dark' },
-  { key: 'macchiato', id: 'catppuccin-macchiato', colorScheme: 'dark' },
-  { key: 'mocha', id: 'catppuccin-mocha', colorScheme: 'dark' },
+  { key: 'latte', id: 'snowpalace-latte', colorScheme: 'light' },
+  { key: 'frappe', id: 'snowpalace-frappe', colorScheme: 'dark' },
+  { key: 'macchiato', id: 'snowpalace-macchiato', colorScheme: 'dark' },
+  { key: 'mocha', id: 'snowpalace-mocha', colorScheme: 'dark' },
 ]
 
 // Static color ladder plans: the official --dsw-static-* steps mapped onto
@@ -422,7 +422,7 @@ const skins = FLAVORS.map(({ key, id, colorScheme }) => {
   const colors = palette[key].colors
   const skin = {
     id,
-    name: palette[key].name,
+    name: `Snow Palace ${palette[key].name.replace(/^Catppuccin /, '')}`,
     colorScheme,
     tokens: buildTokens(colors, colorScheme),
   }
