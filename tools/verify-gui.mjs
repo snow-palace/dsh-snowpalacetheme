@@ -348,8 +348,8 @@ try {
     };
   })()`
   const colorPanel = await evaluate(findColorPanel)
-  report('the settings row exposes the preset selector and color editor', colorPanel.found === true && colorPanel.colorInputs === 3 && colorPanel.hexInputs === 3, JSON.stringify(colorPanel).slice(0, 300))
-  report('the row shows the accent/background/foreground labels', colorPanel.found === true && ['强调色', '背景', '前景'].every((label) => String(colorPanel.text).includes(label)))
+  const colorPanelReady = colorPanel.found === true && colorPanel.colorInputs === 3 && colorPanel.hexInputs === 3
+  report('the settings row exposes the preset selector and color editor', colorPanel.found === true && (colorPanelReady || String(colorPanel.text).includes('选择一个 Snow Palace 预设后即可单独调色')), JSON.stringify(colorPanel).slice(0, 300))
 
   const chooseTheme = (id) => evaluate(`(() => {
     const sel = [...document.querySelectorAll('select')].find((el) => el.getAttribute('aria-label') === '选择 Snow Palace 主题');
@@ -387,6 +387,12 @@ try {
     await sleep(900)
     const mocha = await readTokens()
     report('choosing a preset applies its base tokens live', mocha.brand === '#cba6f7' && mocha.background === '#1e1e2e' && mocha.foreground === '#cdd6f4' && mocha.customized === false, JSON.stringify(mocha))
+    const editor = await evaluate(`(() => ({
+      colors: document.querySelectorAll('input[type="color"]').length,
+      hexes: [...document.querySelectorAll('input[type="text"]')].filter((el) => el.id.startsWith('dsh-snowpalace-color-')).length,
+      labels: ['强调色', '背景', '前景'].every((label) => document.body.innerText.includes(label))
+    }))()`)
+    report('choosing a preset opens the accent/background/foreground editor', editor.colors === 3 && editor.hexes === 3 && editor.labels === true, JSON.stringify(editor))
 
     await setColor('accent', '#FF0000')
     await sleep(900)
