@@ -768,6 +768,11 @@ try {
     return request
   }
 
+  const emptyResponse = makeResponse()
+  await stateRoute(makeRequest('GET'), emptyResponse)
+  const emptyState = JSON.parse(emptyResponse.captured.body)
+  report('an absent state file is marked as a fresh profile', emptyResponse.captured.status === 200 && emptyState.initialized === false && emptyState.version === 3, JSON.stringify(emptyState))
+
   const putResponse = makeResponse()
   await stateRoute(makeRequest('PUT', {
     version: 1,
@@ -781,6 +786,7 @@ try {
   const getResponse = makeResponse()
   await stateRoute(makeRequest('GET'), getResponse)
   const readBack = JSON.parse(getResponse.captured.body)
+  report('host marks an existing state file as initialized', readBack.initialized === true)
   report('host round-trips the font block verbatim', readBack.font?.primary === 'JetBrains Maple Mono' && readBack.font?.fallback === 'Maple Mono' && readBack.skin === 'snowpalace-latte', JSON.stringify(readBack.font))
   report('host round-trips normalized custom colors', readBack.colors?.['snowpalace-latte']?.accent === '#abcdef' && readBack.colors['snowpalace-latte'].foreground === '#ffffff')
 

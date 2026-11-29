@@ -49,13 +49,19 @@
 [Dracula 规范](https://draculatheme.com/spec)，其中 **Dracula 亮色**就是
 Dracula 官方的 Alucard 浅色盘。插件本身独立命名，后续会在这里继续增加新的
 配色方案。配色切换与内置浅色 / 深色 / 跟随系统平级，位于 **设置 → 通用**。
-选择自动保存、重启自动恢复；切回**默认**即逐像素还原内置外观。
+全新配置默认选中 **Mocha**，正文颜色提到截图里的 `#F8F8F2`（背景
+`#1E1E2E`、强调色 `#CBA6F7` 仍是 Catppuccin 原值）。选择自动保存、重启
+自动恢复；切回**默认**即逐像素还原内置外观。
 
 ## 特性
 
 - 🎨 **完整的配色覆盖**——每个值都来自当前初始配色（或配色内混色），
   界面不会漏出默认的 DeepSeek 蓝灰。颜色走主题系统自己的 token 通道，
   凡是用 token 上色的元素都会跟着当前方案走。
+- 🌿 **默认就是 Mocha**——全新配置自动选中 **Mocha**，正文使用截图里的
+  `#F8F8F2`，背景 `#1E1E2E` 与强调色 `#CBA6F7` 保持 Catppuccin 原值。
+  已有配置保留自己保存的预设；**默认**是一个会被记住的真实选择，
+  不会被“默认预设”再次顶掉。
 - 🎛️ **每套预设独立调色**——紧凑的颜色面板可分别修改**强调色**、
   **背景**和**前景**。改动通过主题系统的 override API 叠在预设之上，
   不修改初始预设本身；点**恢复预设**即完整还原。见
@@ -126,7 +132,7 @@ dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme
 需要可复现的版本时固定 tag 或 commit：
 
 ```sh
-dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.2.0
+dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.3.1
 ```
 
 DSH Desktop 用户装到桌面 profile：
@@ -159,7 +165,9 @@ dsh plugin --profile tui add github:snow-palace/dsh-snowpalacetheme
 ## 使用
 
 打开 Web UI，进入 **设置 → 通用**，在 Snow Palace 一行里选六套初始配色之一
-（或选**默认**跟随内置外观）。选择按浏览器保存，启动时自动恢复。
+（或选**默认**跟随内置外观）。全新配置自动选中 **Mocha**；选择按浏览器和
+`$DSH_HOME` 状态文件双重保存，重启、DSH Desktop 换端口都不丢。已有配置
+保留自己保存的预设，显式选过的**默认**也不会在下次启动被重新换成 Mocha。
 
 ## 自定义颜色
 
@@ -171,7 +179,7 @@ dsh plugin --profile tui add github:snow-palace/dsh-snowpalacetheme
 | --- | --- | --- |
 | **强调色** | 高亮、选中控件和主要按钮 | 按钮填充/悬停、选中态、Deep diving 文字与扫光、品牌/DeepSeek 色阶、链接、强调分隔线 |
 | **背景** | 应用与面板底色 | 层 1/2/3、遮罩、侧栏/菜单/输入框/选择器表面、Markdown 代码块、Toast/Tooltip、遮罩色与代码块背景 |
-| **前景** | 主要文字颜色 | 次级/三级/说明/弱化文字、边框、滚动条、悬停着色、代码前景与弱化语法色 |
+| **前景** | 主要文字颜色（Mocha 出厂为 `#F8F8F2`） | 次级/三级/说明/弱化文字、边框、滚动条、悬停着色、代码前景与弱化语法色 |
 
 每行都有颜色块和 `#RRGGBB` 输入框，每次按键即时生效。六套预设本身不会被
 修改：颜色以**主题 token override 层**的形式叠在当前预设上（调用
@@ -250,13 +258,21 @@ SVG、canvas、图片、视频、iframe 和 pdf.js 的文字层保留自己的�
 **Q：选择是怎么记住的？**
 
 浏览器 `localStorage` 是即时层；桌面端还有 `$DSH_HOME` 下的一份小状态文件，
-所以重启、切换模型、Desktop 每次换端口都不会丢。内置外观行里你显式选的
-浅色 / 深色 / 跟随系统始终优先。
+所以重启、切换模型、Desktop 每次换端口都不会丢。全新配置第一次启动会选中
+**Mocha**；只要保存过选择（包括显式选**默认**），后续就按你的选择恢复，
+不会被默认预设覆盖。内置外观行里你显式选的浅色 / 深色 / 跟随系统始终优先。
 
 **Q：怎么升级？**
 
-重新执行安装命令（会取最新 commit），或者在 checkout 里 `git pull`，
-然后重启 `dsh web`。插件本身不发网络请求，所以没有应用内更新按钮。
+用新的发行标签覆盖旧版本（插件没有发布到包仓库）：
+
+```sh
+dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.3.1
+```
+
+然后重启 `dsh web`。这条命令会更新 profile 里的依赖和 lockfile；已保存的
+预设、自定义颜色和字体选择都会保留。如果你是在 checkout 里运行，改成
+`git pull` 后重启即可。插件本身不发网络请求，所以没有应用内更新按钮。
 
 **Q：配色生效了，但字体没变。**
 

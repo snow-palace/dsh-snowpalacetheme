@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.1 — 2026-11-29
+
+- Make **Mocha** the preset a fresh profile starts on. The plugin now
+  distinguishes "never chose a theme" from an explicit **Default**: the Default
+  sentinel is stored literally, and the host reports `initialized: false` only
+  when no state file exists yet. Existing profiles (including one that already
+  chose Default) keep their saved appearance.
+- Lift Mocha's primary foreground from Catppuccin's `#CDD6F4` to the
+  Codex-style `#F8F8F2`, and follow it in `label-primary-bluish` and the Shiki
+  foreground. Background `#1E1E2E`, accent `#CBA6F7` and the other five
+  presets are unchanged.
+- Match that foreground in the generated dsh-TUI Mocha theme (body text and
+  syntax-variable color; derived shimmer colors follow).
+- Extend the tests and offline verifier for the fresh-profile default, the
+  persisted explicit Default, and the `initialized` host response.
+
 ## 0.3.0 — 2026-11-29
 
 - Rebuild the Settings → General theme row as a compact preset-and-color

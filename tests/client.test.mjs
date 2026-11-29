@@ -207,7 +207,7 @@ test('picker notifies subscribers and Default stays off after a synchronous them
   assert.equal(updates, 1)
   app.row.props.setSkin('system')
   app.settle()
-  assert.equal(app.storage.has(storageKey), false)
+  assert.equal(app.storage.get(storageKey), 'system')
   assert.equal(app.row.props.getSkin(), 'system')
   unsubscribe()
   const before = updates
@@ -222,7 +222,7 @@ for (const builtin of ['light', 'dark', 'system']) {
     app.ctx.theme.setTheme(builtin)
     app.settle()
     assert.equal(app.row.props.getSkin(), builtin)
-    assert.equal(app.storage.has(storageKey), false, 'explicit built-in choice also clears the saved flavor')
+    assert.equal(app.storage.get(storageKey), 'system', 'an explicit built-in choice is remembered as Default')
     app.dispose()
   })
 }
@@ -233,7 +233,7 @@ test('another plugin theme stays selected', () => {
   app.ctx.theme.setTheme('other-theme')
   app.settle()
   assert.equal(app.row.props.getSkin(), 'other-theme')
-  assert.equal(app.storage.has(storageKey), false)
+  assert.equal(app.storage.get(storageKey), 'system')
   unregister()
   app.dispose()
 })
@@ -247,7 +247,7 @@ test('delayed durable hydration respects an explicit System choice', async () =>
   await new Promise((resolve) => setImmediate(resolve))
   app.settle()
   assert.equal(app.row.props.getSkin(), 'system')
-  assert.equal(app.storage.has(storageKey), false)
+  assert.equal(app.storage.get(storageKey), 'system')
   app.dispose()
 })
 
@@ -260,6 +260,37 @@ test('durable skin hydrates when no theme has been selected', async () => {
   app.dispose()
 })
 
+test('a brand-new profile starts on Mocha', async () => {
+  const app = boot(null, 'system', Promise.resolve({ version: 3, initialized: false }))
+  await new Promise((resolve) => setImmediate(resolve))
+  await new Promise((resolve) => setImmediate(resolve))
+  app.settle()
+  assert.equal(app.row.props.getSkin(), 'snowpalace-mocha')
+  assert.equal(app.storage.get(storageKey), 'snowpalace-mocha')
+  app.dispose()
+})
+
+test('an existing state file without a skin preserves the explicit Default', async () => {
+  const app = boot(null, 'system', Promise.resolve({ version: 3, initialized: true }))
+  await new Promise((resolve) => setImmediate(resolve))
+  await new Promise((resolve) => setImmediate(resolve))
+  app.settle()
+  assert.equal(app.row.props.getSkin(), 'system')
+  assert.equal(app.storage.has(storageKey), false)
+  app.dispose()
+})
+
+test('Mocha uses the Codex-style primary foreground', () => {
+  const mocha = JSON.parse(readFileSync(new URL('themes/snowpalace-mocha.json', root), 'utf8'))
+  assert.equal(mocha.tokens['--dsw-alias-label-primary'], '#f8f8f2')
+  assert.equal(mocha.tokens['--dsw-alias-label-primary-bluish'], '#f8f8f2')
+  assert.equal(mocha.tokens['--shiki-foreground'], '#f8f8f2')
+  assert.equal(mocha.tokens['--dsw-alias-bg-base'], '#1e1e2e')
+  const tui = JSON.parse(readFileSync(new URL('themes/tui/snowpalace-mocha.json', root), 'utf8'))
+  assert.equal(tui.colors.text, '#f8f8f2')
+  assert.equal(tui.colors.syntaxVariable, '#f8f8f2')
+})
+
 test('delayed durable hydration does not revive a skin after choosing another plugin', async () => {
   let resolveState
   const durableState = new Promise((resolve) => { resolveState = resolve })
@@ -270,7 +301,7 @@ test('delayed durable hydration does not revive a skin after choosing another pl
   await new Promise((resolve) => setImmediate(resolve))
   app.settle()
   assert.equal(app.row.props.getSkin(), 'other-theme')
-  assert.equal(app.storage.has(storageKey), false)
+  assert.equal(app.storage.get(storageKey), 'system')
   app.reload('system')
   assert.equal(app.row.props.getSkin(), 'system')
   unregister()

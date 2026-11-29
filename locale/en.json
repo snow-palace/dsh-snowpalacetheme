@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Snow Palace themes",
-    "description": "Adds six Snow Palace starter palettes — Latte, Frappé, Macchiato, Mocha, Dracula and Dracula Light — to Settings → General, with a per-preset accent/background/foreground editor, plus one global font switch for every piece of UI text. Custom colors are layered over the preset, so Reset colors or Default restores the built-in appearance. Only colors and fonts change; the built-in DSH layout, radii, shadows and spacing stay exactly as shipped. The font must already be installed on the computer, because a browser never ships glyphs."
+    "description": "Adds six Snow Palace starter palettes — Latte, Frappé, Macchiato, Mocha, Dracula and Dracula Light — to Settings → General, with a per-preset accent/background/foreground editor, plus one global font switch for every piece of UI text. A fresh profile starts on Mocha with #F8F8F2 primary text. Custom colors are layered over the preset, so Reset colors or Default restores the built-in appearance. Only colors and fonts change; the built-in DSH layout, radii, shadows and spacing stay exactly as shipped. The font must already be installed on the computer, because a browser never ships glyphs."
   }
 }

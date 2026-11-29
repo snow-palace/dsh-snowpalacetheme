@@ -330,6 +330,17 @@ const DRACULA_SYNTAX = {
 }
 const FLAVOR_SYNTAX = { dracula: DRACULA_SYNTAX, 'dracula-light': DRACULA_SYNTAX }
 
+// The Codex theme panel uses #F8F8F2 for its primary text; Mocha's official
+// Catppuccin text is #CDD6F4. Lift Mocha's body foreground (and the code
+// foreground that should follow it) without touching its surfaces or accent.
+const FLAVOR_TOKEN_OVERRIDES = {
+  mocha: {
+    '--dsw-alias-label-primary': '#f8f8f2',
+    '--dsw-alias-label-primary-bluish': '#f8f8f2',
+    '--shiki-foreground': '#f8f8f2',
+  },
+}
+
 // Static color ladder plans: the official --dsw-static-* steps mapped onto
 // the Catppuccin ramp. `neutral` covers neutral-bluish / neutral (00 =
 // lightest, 1000 = darkest). Functional families map their 500 step to the
@@ -470,11 +481,13 @@ const buildTokens = (colors, scheme, syntax = {}) => {
 
 const skins = FLAVORS.map(({ key, id, colorScheme }) => {
   const colors = palette[key].colors
+  const tokens = buildTokens(colors, colorScheme, FLAVOR_SYNTAX[key])
+  Object.assign(tokens, FLAVOR_TOKEN_OVERRIDES[key] ?? {})
   const skin = {
     id,
     name: `Snow Palace ${palette[key].name.replace(/^Catppuccin /, '')}`,
     colorScheme,
-    tokens: buildTokens(colors, colorScheme, FLAVOR_SYNTAX[key]),
+    tokens,
   }
   writeFileSync(
     join(root, 'themes', `${id}.json`),

@@ -207,12 +207,16 @@ const FLAVORS = [
 ]
 
 const HEX_VALUE = /^(?:#[0-9a-f]{6}(?:[0-9a-f]{2})?|)$/
+// Keep the TUI's Mocha body text in step with the Web theme's Codex-style
+// #F8F8F2 primary foreground.
+const FLAVOR_TEXT_OVERRIDES = { mocha: '#f8f8f2' }
 
 mkdirSync(OUT_DIR, { recursive: true })
 for (const { id, label, base, syntax } of FLAVORS) {
   const palette = Object.fromEntries(
     Object.entries(palettes[id].colors).map(([name, col]) => [name, col.hex]),
   )
+  if (FLAVOR_TEXT_OVERRIDES[id] !== undefined) palette.text = FLAVOR_TEXT_OVERRIDES[id]
   const colors = buildColors(palette, base === 'light', syntax)
 
   // Guard: keys exactly the dsh-TUI Theme set minus deliberately omitted

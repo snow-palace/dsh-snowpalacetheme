@@ -53,9 +53,10 @@ Dracula pair uses the official
 Light** being Dracula's Alucard light palette. The plugin itself is independent
 and is where Snow Palace will keep growing new color schemes. The palette
 picker sits on the same level as the built-in light / dark / system choices,
-in **Settings → General**. Your choice is saved automatically and restored on
-restart; switching back to **Default** restores the built-in appearance
-pixel-perfectly.
+in **Settings → General**. A fresh profile starts on **Mocha**, with its
+primary text lifted to the Codex-style `#F8F8F2`; the choice is saved
+automatically and restored on restart, and switching back to **Default**
+restores the built-in appearance pixel-perfectly.
 
 ## Features
 
@@ -63,6 +64,11 @@ pixel-perfectly.
   (or a mix of its colors); the default DeepSeek blue-gray never shows
   through. The palette travels through the theme runtime's own token surface,
   so each element DSH colors from a token follows the selected scheme.
+- 🌿 **Mocha by default** — a fresh profile starts on **Mocha** with its
+  primary text set to `#F8F8F2` (matching the screenshot's panel), while its
+  background `#1E1E2E` and accent `#CBA6F7` stay the Catppuccin originals.
+  Existing profiles keep their saved preset; **Default** remains a real,
+  remembered choice rather than a "never picked anything" placeholder.
 - 🎛️ **Per-preset custom colors** — a compact editor exposes the preset's
   **accent**, **background** and **foreground**. Changes are layered over the
   preset through the theme runtime's override API, so the starter definition
@@ -144,7 +150,7 @@ dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme
 Pin a release or commit when you want a reproducible install:
 
 ```sh
-dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.2.0
+dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.3.1
 ```
 
 For DSH Desktop, target the desktop profile:
@@ -178,8 +184,11 @@ Then pick a theme inside the TUI: `/theme snowpalace-mocha`, or
 ## Usage
 
 Open the web UI, go to **Settings → General**, and pick one of the six
-starter palettes (or **Default** to follow the built-in appearance). The
-choice is saved per browser and restored at boot.
+starter palettes (or **Default** to follow the built-in appearance). A fresh
+profile starts on **Mocha**; the choice is saved per browser and in the
+profile's state file, so it survives restarts and DSH Desktop's changing port.
+Existing profiles keep their saved preset, and an explicit **Default** stays
+Default instead of being replaced by the default preset on the next start.
 
 ## Custom colors
 
@@ -192,7 +201,7 @@ Codex theme panel. It edits the selected preset in place:
 | --- | --- | --- |
 | **Accent** | Highlights, selected controls and primary buttons | Button fills/hovers, selected states, the Deep diving label and sweep, the brand/DeepSeek ramps, links and accent separators |
 | **Background** | App and panel base | Layer 1/2/3, overlay, sidebar/menu/input/selector surfaces, markdown code blocks, toast/tooltip and mask colors; the code-block background |
-| **Foreground** | Primary text | Secondary/tertiary/caption/dimmed text, borders, scrollbars, hover tints, code foreground and muted syntax colors |
+| **Foreground** | Primary text (Mocha ships `#F8F8F2`) | Secondary/tertiary/caption/dimmed text, borders, scrollbars, hover tints, code foreground and muted syntax colors |
 
 Each row has a color well and a `#RRGGBB` field; edits apply live on every
 keystroke. The six presets stay untouched — the values are applied as a
@@ -289,14 +298,24 @@ Make sure the profile you installed into is the one `dsh web` runs
 
 It lives in browser `localStorage` (instant) and, for Desktop users, in a
 small durable file under `$DSH_HOME` — so it survives restarts, model
-switches and Desktop's per-launch port changes. Your explicit
+switches and Desktop's per-launch port changes. A fresh profile starts on
+**Mocha**; once you save a choice (including an explicit **Default**), that
+choice is restored instead of the default preset. Your explicit
 light/dark/system pick in the built-in Appearance row always wins.
 
 **Q: How do I upgrade?**
 
-Re-run the install command (it fetches the newest commit), or `git pull` if
-you run the repo from a checkout. Then restart `dsh web`. The plugin itself
-makes no network requests, so there is no in-app update button.
+Install the new release tag over the old one (the plugin is not published on a
+package registry):
+
+```sh
+dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.3.1
+```
+
+Then restart `dsh web`. The command updates the profile's dependency and
+lockfile; your saved preset, custom colors and font choice remain in place.
+If you run the repo from a checkout, `git pull` and restart instead. The
+plugin itself makes no network requests, so there is no in-app update button.
 
 **Q: The palette works but the font did not change.**
 

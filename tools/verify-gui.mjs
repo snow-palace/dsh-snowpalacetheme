@@ -386,7 +386,7 @@ try {
     await chooseTheme('snowpalace-mocha')
     await sleep(900)
     const mocha = await readTokens()
-    report('choosing a preset applies its base tokens live', mocha.brand === '#cba6f7' && mocha.background === '#1e1e2e' && mocha.foreground === '#cdd6f4' && mocha.customized === false, JSON.stringify(mocha))
+    report('choosing a preset applies its base tokens live', mocha.brand === '#cba6f7' && mocha.background === '#1e1e2e' && mocha.foreground === '#f8f8f2' && mocha.customized === false, JSON.stringify(mocha))
     const editor = await evaluate(`(() => ({
       colors: document.querySelectorAll('input[type="color"]').length,
       hexes: [...document.querySelectorAll('input[type="text"]')].filter((el) => el.id.startsWith('dsh-snowpalace-color-')).length,
@@ -413,7 +413,7 @@ try {
     await setColor('background', '#101010')
     await sleep(900)
     const dark = await readTokens()
-    report('editing the background derives the surface layers live', dark.background === '#101010' && dark.layer1 === '#19191a' && dark.foreground === '#cdd6f4', JSON.stringify(dark))
+    report('editing the background derives the surface layers live', dark.background === '#101010' && dark.layer1 === '#1a1a1a' && dark.foreground === '#f8f8f2', JSON.stringify(dark))
     await setColor('foreground', '#F0F0F0')
     await sleep(900)
     const lightText = await readTokens()
@@ -432,9 +432,35 @@ try {
     const colorShot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true })
     writeFileSync(output.replace(/\.png$/u, '-colors.png'), Buffer.from(colorShot.data, 'base64'))
 
+    // An explicit Default must be stored as a real choice, not mistaken for
+    // "never picked anything" and replaced by Mocha on the next page load.
+    await chooseTheme('system')
+    await sleep(900)
+    const chosenDefault = await evaluate(findColorPanel)
+    report('Default can be selected after the preset editor', chosenDefault.found === true && chosenDefault.value === '', JSON.stringify(chosenDefault).slice(0, 200))
+    await send('Page.reload', { ignoreCache: true })
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      await sleep(500)
+      try {
+        if ((await evaluate('document.readyState')) === 'complete') break
+      } catch {
+        // navigation still in progress
+      }
+    }
+    await sleep(1500)
+    await dismissOverlays()
+    await evaluate(clickSettings)
+    await sleep(2000)
+    await evaluate(clickGeneral)
+    await sleep(1000)
+    const afterReload = await evaluate(findColorPanel)
+    report('an explicit Default survives a reload instead of reverting to Mocha', afterReload.found === true && afterReload.value === '', JSON.stringify(afterReload).slice(0, 200))
+
     // Leave the scratch/user profile as it was before this verification.
-    await chooseTheme(colorPanel.value)
-    await sleep(500)
+    if (afterReload.found === true) {
+      await chooseTheme(colorPanel.value)
+      await sleep(500)
+    }
   }
 
   const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true })
