@@ -1,7 +1,10 @@
 [
   "assets/preview.webp",
+  "assets/panel-colors.webp",
   "assets/latte.webp",
   "assets/frappe.webp",
   "assets/macchiato.webp",
-  "assets/mocha.webp"
+  "assets/mocha.webp",
+  "assets/dracula.webp",
+  "assets/dracula-light.webp"
 ]

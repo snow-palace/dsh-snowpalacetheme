@@ -25,6 +25,7 @@
 - [Previews](#previews)
 - [Install](#install)
 - [Usage](#usage)
+- [Custom colors](#custom-colors)
 - [Global font](#global-font)
 - [FAQ](#faq)
 - [How it works](#how-it-works)
@@ -40,7 +41,8 @@ package that covers the **Web GUI** (`dsh web`), **DSH Desktop** and
 - **Web / Desktop**: six starter palettes — **Latte**, **Frappé**,
   **Macchiato**, **Mocha**, **Dracula** and **Dracula Light** — registered
   into the built-in theme runtime, plus one global font layer for every piece
-  of UI text.
+  of UI text. Each preset can also be fine-tuned with its own **accent**,
+  **background** and **foreground** colors.
 - **dsh-TUI**: the same six themes are synced into
   `~/.dsh-tui/themes/` on install and on every start.
 
@@ -61,6 +63,11 @@ pixel-perfectly.
   (or a mix of its colors); the default DeepSeek blue-gray never shows
   through. The palette travels through the theme runtime's own token surface,
   so each element DSH colors from a token follows the selected scheme.
+- 🎛️ **Per-preset custom colors** — a compact editor exposes the preset's
+  **accent**, **background** and **foreground**. Changes are layered over the
+  preset through the theme runtime's override API, so the starter definition
+  is never mutated; switching back to **Reset colors** restores it exactly.
+  See [Custom colors](#custom-colors).
 - 💻 **dsh-TUI themes** — one install command drops the six themes into your
   terminal client; they auto-sync on every start. See
   [Install · dsh-TUI](#dsh-tui-terminal-themes).
@@ -81,12 +88,13 @@ pixel-perfectly.
 ## Scope
 
 The plugin deliberately ships two features: it **recolors** (six starter
-palettes registered into the built-in theme runtime) and it **retypes** (one
-global font stack). It does not restyle the shell: no glassmorphism, no glow
-layer, no component-level accent rules, no update checker. The only
-stylesheet the browser half installs is the font sheet — a constructed
-`CSSStyleSheet`, so nothing is injected into `<head>` — whose sole
-declarations are `font-family` values and the five shell font tokens.
+palettes registered into the built-in theme runtime, plus a per-preset
+three-color override layer) and it **retypes** (one global font stack). It
+does not restyle the shell: no glassmorphism, no glow layer, no component-level
+accent rules, no update checker. The only stylesheet the browser half installs
+is the font sheet — a constructed `CSSStyleSheet`, so nothing is injected into
+`<head>` — whose sole declarations are `font-family` values and the five shell
+font tokens.
 
 ## Previews
 
@@ -172,6 +180,41 @@ Then pick a theme inside the TUI: `/theme snowpalace-mocha`, or
 Open the web UI, go to **Settings → General**, and pick one of the six
 starter palettes (or **Default** to follow the built-in appearance). The
 choice is saved per browser and restored at boot.
+
+## Custom colors
+
+The row below the preset selector is a compact color editor modeled on the
+Codex theme panel. It edits the selected preset in place:
+
+<img src="assets/panel-colors.webp" width="100%" alt="Snow Palace custom color panel: preset selector, accent/background/foreground rows and a WCAG contrast readout"/>
+
+| Row | What it controls | What is derived from it |
+| --- | --- | --- |
+| **Accent** | Highlights, selected controls and primary buttons | Button fills/hovers, selected states, the Deep diving label and sweep, the brand/DeepSeek ramps, links and accent separators |
+| **Background** | App and panel base | Layer 1/2/3, overlay, sidebar/menu/input/selector surfaces, markdown code blocks, toast/tooltip and mask colors; the code-block background |
+| **Foreground** | Primary text | Secondary/tertiary/caption/dimmed text, borders, scrollbars, hover tints, code foreground and muted syntax colors |
+
+Each row has a color well and a `#RRGGBB` field; edits apply live on every
+keystroke. The six presets stay untouched — the values are applied as a
+**token override layer** on top of the active preset through
+`ThemeRuntime.overrideTokens`, so switching to another preset drops the layer
+immediately and the old preset still renders exactly as shipped. Custom
+colors are stored **per preset**: editing Mocha's accent does not affect
+Dracula, and returning to Mocha brings its custom layer back.
+
+**已自定义 / Customized** appears in the editor header whenever the active
+preset has a custom layer, next to **恢复预设 / Reset colors**. Reset removes
+the layer and the stored trio for that preset, restoring the starter palette
+pixel-for-pixel. **Default** has no color editor because it uses the built-in
+theme.
+
+Only the roles you actually change are overridden: editing just the accent
+leaves the preset's sidebar and text colors alone; editing the background
+derives the surfaces but not the text ramp. The editor shows the WCAG contrast
+ratio of foreground against background and warns below **4.5:1** — it never
+blocks a pick, because the built-in design should stay readable but the final
+choice is yours. Custom colors live in localStorage and in the same
+`$DSH_HOME` state file as the palette and font, so they survive a restart.
 
 ## Global font
 

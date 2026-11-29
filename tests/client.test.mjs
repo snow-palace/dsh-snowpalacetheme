@@ -7,6 +7,7 @@ const root = new URL('../', import.meta.url)
 const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'))
 const source = readFileSync(new URL('lib/client.js', root), 'utf8')
 const storageKey = 'dsh-snowpalacetheme:skin'
+const colorsKey = 'dsh-snowpalacetheme:colors'
 const flavors = ['latte', 'frappe', 'macchiato', 'mocha', 'dracula', 'dracula-light'].map((name) => `snowpalace-${name}`)
 
 function loadBundle(code, modules, globals = {}) {
@@ -38,6 +39,7 @@ class ThemeRuntime {
     this.host = host
     this.themes = [{ id: 'light', colorScheme: 'light' }, { id: 'dark', colorScheme: 'dark' }]
     this.preference = 'system'
+    this.overrides = new Map()
     this.publish()
   }
   getTheme() { return this.snapshot }
@@ -47,6 +49,16 @@ class ThemeRuntime {
       active: this.themes.find(({ id }) => id === (this.preference === 'system' ? 'light' : this.preference)),
     }
     this.ctx.emit('theme/change', this.snapshot)
+  }
+  overrideTokens(source, tokens) {
+    const layer = { tokens }
+    this.overrides.set(source, layer)
+    this.publish()
+    return () => {
+      if (this.overrides.get(source) !== layer) return
+      this.overrides.delete(source)
+      this.publish()
+    }
   }
   register(definition) {
     this.themes.push(definition)
@@ -104,7 +116,11 @@ function boot(saved = null, builtin = 'system', durableState = Promise.resolve({
   }
   const plugin = loadBundle(source, {
     'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
-    react: { useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot() },
+    react: {
+      useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot(),
+      useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
+      useEffect: () => {},
+    },
   }, globals)
   const ctx = {
     inject() {},
@@ -258,6 +274,73 @@ test('delayed durable hydration does not revive a skin after choosing another pl
   app.reload('system')
   assert.equal(app.row.props.getSkin(), 'system')
   unregister()
+  app.dispose()
+})
+
+test('custom colors are a per-preset override layer that resets to the preset', () => {
+  const app = boot('snowpalace-dracula')
+  app.row.props.setColor('accent', '#ff0000')
+  app.settle()
+  const layer = app.ctx.theme.overrides.get('snowpalacetheme:colors')
+  assert.ok(layer, 'the custom layer is installed')
+  assert.equal(layer.tokens['--dsw-alias-brand-primary'].dark, '#ff0000')
+  assert.equal(layer.tokens['--dsw-alias-label-on-color'].dark, '#000000')
+  assert.equal(JSON.parse(app.storage.get(colorsKey))['snowpalace-dracula'].accent, '#ff0000')
+  assert.equal(app.row.props.getColors()['snowpalace-dracula'].accent, '#ff0000')
+  app.row.props.setSkin('system')
+  app.settle()
+  assert.equal(app.ctx.theme.overrides.size, 0, 'Default drops the layer')
+  app.row.props.setSkin('snowpalace-dracula')
+  app.settle()
+  assert.equal(app.ctx.theme.overrides.get('snowpalacetheme:colors').tokens['--dsw-alias-brand-primary'].dark, '#ff0000')
+  app.row.props.resetColors()
+  app.settle()
+  assert.equal(app.ctx.theme.overrides.size, 0)
+  assert.equal(app.storage.has(colorsKey), false)
+  app.dispose()
+})
+
+test('custom colors do not leak between presets', () => {
+  const app = boot('snowpalace-mocha')
+  app.row.props.setColor('background', '#101010')
+  app.settle()
+  app.row.props.setSkin('snowpalace-latte')
+  app.settle()
+  assert.equal(app.ctx.theme.overrides.size, 0, 'Latte has no custom entry')
+  app.row.props.setColor('foreground', '#f0f0f0')
+  app.settle()
+  assert.equal(JSON.parse(app.storage.get(colorsKey))['snowpalace-latte'].foreground, '#f0f0f0')
+  app.row.props.setSkin('snowpalace-mocha')
+  app.settle()
+  assert.equal(app.ctx.theme.overrides.get('snowpalacetheme:colors').tokens['--dsw-alias-bg-base'].dark, '#101010')
+  app.dispose()
+})
+
+test('derived custom tokens stay readable and cover the editable roles', () => {
+  const app = boot()
+  const skin = app.plugin.SKINS.find(({ id }) => id === 'snowpalace-dracula')
+  const tokens = app.plugin.deriveCustomTokens(skin, { accent: '#ff0000', background: '#101010', foreground: '#f0f0f0' })
+  assert.equal(tokens['--dsw-alias-bg-base'].dark, '#101010')
+  assert.equal(tokens['--dsw-alias-label-primary'].dark, '#f0f0f0')
+  assert.equal(tokens['--dsw-alias-brand-primary'].dark, '#ff0000')
+  assert.ok(tokens['--dsw-alias-bg-layer-1'], 'surface layers follow the background')
+  assert.ok(tokens['--dsw-alias-label-secondary'], 'muted text follows the foreground')
+  assert.ok(app.plugin.contrastRatio('#f0f0f0', '#101010') > 7)
+  assert.equal(JSON.stringify(app.plugin.sanitizeColorState({ 'snowpalace-mocha': { accent: '#ABCDEF', background: '#101010', foreground: '#ffffff' }, junk: {} })), JSON.stringify({ 'snowpalace-mocha': { accent: '#abcdef', background: '#101010', foreground: '#ffffff' } }))
+  app.dispose()
+})
+
+test('durable state hydrates custom colors for the selected preset', async () => {
+  const app = boot(null, 'system', Promise.resolve({
+    skin: 'snowpalace-mocha',
+    colors: { 'snowpalace-mocha': { accent: '#ff0000', background: '#101010', foreground: '#f0f0f0' } },
+  }))
+  await new Promise((resolve) => setImmediate(resolve))
+  await new Promise((resolve) => setImmediate(resolve))
+  app.settle()
+  assert.equal(app.row.props.getSkin(), 'snowpalace-mocha')
+  assert.equal(app.ctx.theme.overrides.get('snowpalacetheme:colors').tokens['--dsw-alias-brand-primary'].dark, '#ff0000')
+  assert.equal(JSON.parse(app.storage.get(colorsKey))['snowpalace-mocha'].background, '#101010')
   app.dispose()
 })
 

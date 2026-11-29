@@ -361,10 +361,18 @@ function makeContext(registrations) {
   const localeRegistrations = []
   const theme = {
     preference: 'system',
+    overrides: new Map(),
     register: () => () => {},
     getTheme: () => ({ preference: theme.preference, active: { colorScheme: 'dark' } }),
     setTheme(id) {
       theme.preference = id
+    },
+    overrideTokens(source, tokens) {
+      const layer = { tokens }
+      theme.overrides.set(source, layer)
+      return () => {
+        if (theme.overrides.get(source) === layer) theme.overrides.delete(source)
+      }
     },
   }
   const ctx = {
@@ -618,26 +626,44 @@ face.setFont({ primary: 'JetBrains Maple Mono', fallback: 'Maple Mono' })
 report('reset restores the requested stack', residentFontCss(boot).includes('font-family: "JetBrains Maple Mono", "Maple Mono"'))
 report('snapshot identity changed on write', face.getFont() !== stableBefore)
 
+console.log('\n— custom-color face')
+report('face exposes the color editor API', ['setColor', 'getColors', 'subscribeColors', 'resetColors'].every((key) => typeof face[key] === 'function'))
+face.setSkin('snowpalace-mocha')
+face.setColor('accent', '#ff0000')
+const colorLayer = env.ctx.theme.overrides.get('snowpalacetheme:colors')
+report('setColor installs one derived override layer', colorLayer !== undefined && colorLayer.tokens['--dsw-alias-brand-primary'].dark === '#ff0000' && colorLayer.tokens['--dsw-alias-label-on-color'].dark === '#000000')
+report('setColor persists the per-preset trio', JSON.parse(boot.dom.storage.getItem('dsh-snowpalacetheme:colors'))['snowpalace-mocha'].accent === '#ff0000')
+report('getColors is referentially stable', face.getColors() === face.getColors())
+let colorNotified = 0
+const unsubscribeColors = face.subscribeColors(() => { colorNotified += 1 })
+face.setColor('background', '#101010')
+report('setColor notifies subscribers', colorNotified === 1, String(colorNotified))
+face.setColor('foreground', '#f0f0f0')
+report('three custom colors stay in the same layer', env.ctx.theme.overrides.size === 1 && env.ctx.theme.overrides.get('snowpalacetheme:colors').tokens['--dsw-alias-bg-base'].dark === '#101010' && env.ctx.theme.overrides.get('snowpalacetheme:colors').tokens['--dsw-alias-label-primary'].dark === '#f0f0f0')
+unsubscribeColors()
+
 console.log('\n— host-state flush + hydration')
 boot.runTimers()
 const flush = boot.dom.requests.filter((request) => request.url === '/snowpalacetheme/state').pop()
 const flushBody = flush === undefined ? null : JSON.parse(flush.init.body)
 report('debounced flush PUTs the font state alongside the skin', flushBody !== null && flushBody.font.primary === 'JetBrains Maple Mono', flush === undefined ? 'no request' : flush.init.body.slice(0, 120))
-report('flush carries exactly version + skin + font', flushBody !== null && flushBody.version === 2 && 'skin' in flushBody && !('glass' in flushBody) && !('glow' in flushBody), flush === undefined ? 'no request' : Object.keys(flushBody).join(','))
+report('flush carries exactly version + skin + font + colors', flushBody !== null && flushBody.version === 3 && 'skin' in flushBody && 'colors' in flushBody && !('glass' in flushBody) && !('glow' in flushBody), flush === undefined ? 'no request' : Object.keys(flushBody).join(','))
 
 const hydrated = loadBundle({
   fetchImpl: () =>
     Promise.resolve({
       ok: true,
-      json: () => Promise.resolve({ version: 2, skin: 'snowpalace-mocha', font: { enabled: true, primary: 'Maple Mono NF', fallback: 'Maple Mono' } }),
+      json: () => Promise.resolve({ version: 3, skin: 'snowpalace-mocha', colors: { 'snowpalace-mocha': { accent: '#abcdef', background: '#101010', foreground: '#f0f0f0' } }, font: { enabled: true, primary: 'Maple Mono NF', fallback: 'Maple Mono' } }),
     }),
 })
 const hydratedRegistrations = []
-hydrated.exports.apply(makeContext(hydratedRegistrations).ctx)
+const hydratedEnv = makeContext(hydratedRegistrations)
+hydrated.exports.apply(hydratedEnv.ctx)
 await new Promise((resolve) => setImmediate(resolve))
 await new Promise((resolve) => setImmediate(resolve))
 report('host state hydrates the font layer at boot', hydrated.dom.documentElement.dataset.dshFont === 'on' && residentFontCss(hydrated).includes('font-family: "Maple Mono NF", "Maple Mono"'))
 report('host state keeps feeding the row face', hydratedRegistrations[0].spec.inject().getFont().primary === 'Maple Mono NF')
+report('host state hydrates custom colors into the override layer', hydratedEnv.ctx.theme.overrides.get('snowpalacetheme:colors')?.tokens['--dsw-alias-brand-primary'].dark === '#abcdef')
 
 console.log('\n— legacy residue migration')
 const legacy = loadBundle({
@@ -662,7 +688,14 @@ report('row reports the installed primary', texts.includes('✓ JetBrains Maple 
 report('row reports the missing bare fallback name without alarming', texts.includes('✕ Maple Mono · 未安装（回退链已覆盖）') && !texts.includes('✕ Maple Mono · 未检测到'))
 report('row names the family the fallback chain actually hits', texts.includes('回退链实际命中') && texts.includes('Maple Mono Normal NF CN'))
 report('row renders a switch that is on', tree.nodes.some((node) => node.props.role === 'switch' && node.props['aria-checked'] === true))
-report('row renders both editable family inputs', tree.nodes.filter((node) => node.type === 'input' && node.props.type === 'text').length === 2)
+report('row renders the two family inputs and three color fields', tree.nodes.filter((node) => node.type === 'input' && node.props.type === 'text').length === 5)
+report('row renders three native color wells', tree.nodes.filter((node) => node.type === 'input' && node.props.type === 'color').length === 3)
+report('row renders the preset selector', tree.nodes.some((node) => node.type === 'select' && node.props.value === 'snowpalace-mocha'))
+report('row shows the custom badge and reset action', texts.includes('已自定义') && texts.includes('恢复预设'))
+report('row shows the editable accent/background/foreground labels', ['强调色', '背景', '前景'].every((label) => texts.includes(label)))
+const editableValues = tree.nodes.filter((node) => node.type === 'input' && node.props.type === 'text').map((node) => node.props.value)
+report('row shows the hex values', ['#FF0000', '#101010', '#F0F0F0'].every((value) => editableValues.includes(value)), editableValues.join(','))
+report('row shows the derived contrast readout', texts.includes('文字对比度') && texts.includes('达到 AA'))
 const preview = tree.nodes.find((node) => node.props.style !== undefined && typeof node.props.style.fontFamily === 'string' && node.props.style.fontFamily.includes('JetBrains Maple Mono'))
 report('preview element is drawn in the live stack', preview !== undefined)
 report('row keeps the skin picker', texts.includes('Snow Palace 主题'))
@@ -672,6 +705,8 @@ report('row drops the glow / glass / update sections', ['粉彩光效', '玻璃�
 report('row is exactly two titled blocks', texts.split('\n').filter((line) => line === 'Snow Palace 主题' || line === '全局字体').length === 2)
 const controlNodes = tree.nodes.filter((node) => (node.type === 'button' || node.type === 'input') && node.props.style !== undefined)
 report('row adds no shadow / blur / filter to its controls', controlNodes.length >= 3 && controlNodes.every((node) => node.props.style.boxShadow === undefined && node.props.style.backdropFilter === undefined && node.props.style.filter === undefined))
+face.resetColors()
+report('resetColors removes the layer and the stored trio', env.ctx.theme.overrides.size === 0 && boot.dom.storage.getItem('dsh-snowpalacetheme:colors') === null)
 
 console.log('\n— locale dictionaries')
 const { zh: zhDict, en: enDict } = env.localeRegistrations[0].dictionaries
@@ -681,7 +716,9 @@ report('zh/en key sets match', JSON.stringify(zhKeys) === JSON.stringify(enKeys)
 report('the picker names the Dracula dark/light pair', zhDict['skin.snowpalace-dracula'] === 'Dracula' && zhDict['skin.snowpalace-dracula-light'] === 'Dracula 亮色' && enDict['skin.snowpalace-dracula'] === 'Dracula' && enDict['skin.snowpalace-dracula-light'] === 'Dracula Light')
 const fontKeys = ['skin.fontTitle', 'skin.fontDesc', 'skin.fontEnable', 'skin.fontPrimary', 'skin.fontFallback', 'skin.fontDetect', 'skin.fontInstalled', 'skin.fontMissing', 'skin.fontFallbackCovered', 'skin.fontChainHit', 'skin.fontPreview', 'skin.fontStack', 'skin.fontReset']
 report('every font string is translated in both languages', fontKeys.every((key) => Object.hasOwn(zhDict, key) && Object.hasOwn(enDict, key)))
-report('the dictionaries carry only skin + font strings', zhKeys.length === 21 && zhKeys.every((key) => key.startsWith('skin.') && !key.startsWith('skin.glass') && !key.startsWith('skin.glow') && !key.startsWith('skin.update') && key !== 'skin.checkUpdate'), zhKeys.join(','))
+const colorKeys = ['skin.theme', 'skin.themeDesc', 'skin.selectTheme', 'skin.colorsTitle', 'skin.colorsDesc', 'skin.customBadge', 'skin.resetColors', 'skin.colorsNeedPreset', 'skin.accent', 'skin.accentDesc', 'skin.background', 'skin.backgroundDesc', 'skin.foreground', 'skin.foregroundDesc', 'skin.colorInvalid', 'skin.contrast', 'skin.contrastOk', 'skin.contrastLow', 'skin.schemeLight', 'skin.schemeDark']
+report('every color-editor string is translated in both languages', colorKeys.every((key) => Object.hasOwn(zhDict, key) && Object.hasOwn(enDict, key)))
+report('the dictionaries carry only skin-prefixed strings', zhKeys.length >= 41 && zhKeys.every((key) => key.startsWith('skin.') && !key.startsWith('skin.glass') && !key.startsWith('skin.glow') && !key.startsWith('skin.update') && key !== 'skin.checkUpdate'), zhKeys.join(','))
 
 console.log('\n— teardown')
 for (const dispose of env.effects) if (typeof dispose === 'function') dispose()
@@ -732,19 +769,30 @@ try {
   }
 
   const putResponse = makeResponse()
-  await stateRoute(makeRequest('PUT', { version: 1, skin: 'snowpalace-latte', font: { enabled: true, primary: 'JetBrains Maple Mono', fallback: 'Maple Mono' } }), putResponse)
-  report('host accepts a state PUT carrying the font block', putResponse.captured.status === 200 && JSON.parse(putResponse.captured.body).ok === true)
+  await stateRoute(makeRequest('PUT', {
+    version: 1,
+    skin: 'snowpalace-latte',
+    font: { enabled: true, primary: 'JetBrains Maple Mono', fallback: 'Maple Mono' },
+    colors: { 'snowpalace-latte': { accent: '#ABCDEF', background: '#101010', foreground: '#FFFFFF' } },
+  }), putResponse)
+  report('host accepts a state PUT carrying the font and colors blocks', putResponse.captured.status === 200 && JSON.parse(putResponse.captured.body).ok === true)
   report('host writes the state file under DSH_HOME', existsSync(join(tempHome, 'snowpalacetheme-state.json')))
 
   const getResponse = makeResponse()
   await stateRoute(makeRequest('GET'), getResponse)
   const readBack = JSON.parse(getResponse.captured.body)
   report('host round-trips the font block verbatim', readBack.font?.primary === 'JetBrains Maple Mono' && readBack.font?.fallback === 'Maple Mono' && readBack.skin === 'snowpalace-latte', JSON.stringify(readBack.font))
+  report('host round-trips normalized custom colors', readBack.colors?.['snowpalace-latte']?.accent === '#abcdef' && readBack.colors['snowpalace-latte'].foreground === '#ffffff')
 
   const legacyResponse = makeResponse()
   await stateRoute(makeRequest('PUT', { version: 1, skin: 'snowpalace-mocha', glass: { enabled: true, mode: 'mica', blur: 2 }, glow: 'on', junk: 1 }), legacyResponse)
   const onDisk = JSON.parse(readFileSync(join(tempHome, 'snowpalacetheme-state.json'), 'utf8'))
-  report('a legacy state file is rewritten without the removed blocks', legacyResponse.captured.status === 200 && onDisk.glass === undefined && onDisk.glow === undefined && onDisk.junk === undefined && onDisk.skin === 'snowpalace-mocha' && onDisk.version === 2, JSON.stringify(onDisk))
+  report('a legacy state file is rewritten without the removed blocks', legacyResponse.captured.status === 200 && onDisk.glass === undefined && onDisk.glow === undefined && onDisk.junk === undefined && onDisk.skin === 'snowpalace-mocha' && onDisk.version === 3, JSON.stringify(onDisk))
+
+  const malformedResponse = makeResponse()
+  await stateRoute(makeRequest('PUT', { colors: { 'snowpalace-mocha': { accent: 'red', background: '#101010', foreground: '#ffffff' }, '../x': { accent: '#abcdef', background: '#101010', foreground: '#ffffff' } } }), malformedResponse)
+  const malformed = JSON.parse(readFileSync(join(tempHome, 'snowpalacetheme-state.json'), 'utf8'))
+  report('host drops malformed custom-color entries', malformedResponse.captured.status === 200 && malformed.colors === undefined && malformed.version === 3)
 } finally {
   delete process.env.DSH_HOME
   rmSync(tempHome, { recursive: true, force: true })

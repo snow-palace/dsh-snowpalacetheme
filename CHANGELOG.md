@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.3.0 — 2026-11-29
+
+- Rebuild the Settings → General theme row as a compact preset-and-color
+  editor: a native preset selector with a live mini preview and color-scheme
+  tag, followed by accent / background / foreground rows with a color well and
+  an editable `#RRGGBB` field.
+- Add **per-preset custom colors**. The three values are applied as a token
+  override layer through `ThemeRuntime.overrideTokens`, never by mutating a
+  registered preset. Switching presets drops the layer; returning to a
+  customized preset restores it; **Reset colors** removes it and the saved
+  trio. **Default** has no editor because it uses the built-in theme.
+- Derive only the roles that changed: accent edits repaint accent-dependent
+  controls, background edits derive the surface layers and masks, and
+  foreground edits derive text, borders and muted syntax colors. Other
+  preset values stay exactly as designed.
+- Add a live WCAG foreground/background contrast readout with an AA warning
+  below 4.5:1; the editor warns but does not block a pick.
+- Persist custom colors per preset in localStorage and in the host state file
+  (schema version 3, with validation/normalization on both sides), and
+  hydrate them on boot even when Desktop's port change emptied localStorage.
+- Extend the lifecycle tests and offline/real-GUI verifiers to cover the
+  override layer, per-preset isolation, reset, reload persistence, derived
+  surfaces/text and the contrast warning.
+- Update README (EN/中文), locale metadata, package keywords and previews for
+  the new editor.
+
 ## 0.2.0 — 2026-11-28
 
 - Add **Dracula** (dark) and **Dracula Light** (the official Alucard light

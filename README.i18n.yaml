@@ -2,5 +2,5 @@
 # the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   git hash-object README.md && git hash-object README.zh.md
-README.md: 219805e03c52670240708d240096b023606ab1e6
-README.zh.md: 45792ff1877dc16904408b60fc0593b2f7ddf6f2
+README.md: 351e7cebc3d4a2ae53fcdcdf9e9c6bc239563bff
+README.zh.md: 4bc56d329bf8ed7b7fe51b51ffe5ac6ab87681c7

@@ -331,6 +331,106 @@ try {
     report('the switch turns the layer back on', on.gate === 'on' && String(on.body).startsWith('"JetBrains Maple Mono"'), JSON.stringify(on).slice(0, 160))
   }
 
+  // Custom colors: the panel's two-layer promise (preset + override) is only
+  // true if the real ThemeRuntime applies the derived layer and a preset
+  // switch drops/reapplies it per preset.
+  const findColorPanel = `(() => {
+    const sel = [...document.querySelectorAll('select')].find((el) => el.getAttribute('aria-label') === '选择 Snow Palace 主题');
+    if (sel === undefined) return { found: false, text: document.body.innerText.slice(0, 300) };
+    sel.scrollIntoView({ block: 'center' });
+    const rowText = sel.parentElement?.parentElement?.parentElement?.textContent ?? '';
+    return {
+      found: true,
+      value: sel.value,
+      text: rowText,
+      colorInputs: document.querySelectorAll('input[type="color"]').length,
+      hexInputs: [...document.querySelectorAll('input[type="text"]')].filter((el) => el.id.startsWith('dsh-snowpalace-color-')).length
+    };
+  })()`
+  const colorPanel = await evaluate(findColorPanel)
+  report('the settings row exposes the preset selector and color editor', colorPanel.found === true && colorPanel.colorInputs === 3 && colorPanel.hexInputs === 3, JSON.stringify(colorPanel).slice(0, 300))
+  report('the row shows the accent/background/foreground labels', colorPanel.found === true && ['强调色', '背景', '前景'].every((label) => String(colorPanel.text).includes(label)))
+
+  const chooseTheme = (id) => evaluate(`(() => {
+    const sel = [...document.querySelectorAll('select')].find((el) => el.getAttribute('aria-label') === '选择 Snow Palace 主题');
+    if (sel === undefined) return 'not-found';
+    const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+    setter.call(sel, ${JSON.stringify(id)});
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    return sel.value;
+  })()`)
+  const setColor = (role, value) => evaluate(`(() => {
+    const input = document.getElementById('dsh-snowpalace-color-${role}');
+    if (input === null) return 'not-found';
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    setter.call(input, ${JSON.stringify(value)});
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return input.value;
+  })()`)
+  const readTokens = () => evaluate(`(() => {
+    const body = getComputedStyle(document.body);
+    const read = (name) => body.getPropertyValue(name).trim();
+    return {
+      brand: read('--dsw-alias-brand-primary'),
+      background: read('--dsw-alias-bg-base'),
+      foreground: read('--dsw-alias-label-primary'),
+      layer1: read('--dsw-alias-bg-layer-1'),
+      onColor: read('--dsw-alias-label-on-color'),
+      customized: document.body.innerText.includes('已自定义'),
+      lowContrast: document.body.innerText.includes('低于 AA')
+    };
+  })()`)
+
+  if (colorPanel.found === true) {
+    await chooseTheme('snowpalace-mocha')
+    await sleep(900)
+    const mocha = await readTokens()
+    report('choosing a preset applies its base tokens live', mocha.brand === '#cba6f7' && mocha.background === '#1e1e2e' && mocha.foreground === '#cdd6f4' && mocha.customized === false, JSON.stringify(mocha))
+
+    await setColor('accent', '#FF0000')
+    await sleep(900)
+    const accent = await readTokens()
+    report('editing the accent applies a derived override layer live', accent.brand === '#ff0000' && accent.onColor === '#000000' && accent.customized === true, JSON.stringify(accent))
+    report('editing only the accent leaves the preset background untouched', accent.background === '#1e1e2e' && accent.layer1 === '#181825', JSON.stringify(accent))
+
+    await chooseTheme('snowpalace-dracula')
+    await sleep(900)
+    const dracula = await readTokens()
+    report('a preset switch leaves the previous preset custom colors behind', dracula.brand === '#bd93f9' && dracula.background === '#282a36' && dracula.customized === false, JSON.stringify(dracula))
+
+    await chooseTheme('snowpalace-mocha')
+    await sleep(900)
+    const restored = await readTokens()
+    report('returning to the customized preset restores its layer', restored.brand === '#ff0000' && restored.customized === true, JSON.stringify(restored))
+
+    await setColor('background', '#101010')
+    await sleep(900)
+    const dark = await readTokens()
+    report('editing the background derives the surface layers live', dark.background === '#101010' && dark.layer1 === '#19191a' && dark.foreground === '#cdd6f4', JSON.stringify(dark))
+    await setColor('foreground', '#F0F0F0')
+    await sleep(900)
+    const lightText = await readTokens()
+    report('editing the foreground derives the text ramp live', lightText.foreground === '#f0f0f0' && lightText.layer1 === '#1a1a1a', JSON.stringify(lightText))
+    report('a readable pair reports AA', lightText.lowContrast === false, JSON.stringify(lightText))
+    await setColor('foreground', '#111111')
+    await sleep(900)
+    const lowContrast = await readTokens()
+    report('an unreadable pair surfaces the AA warning', lowContrast.foreground === '#111111' && lowContrast.lowContrast === true, JSON.stringify(lowContrast))
+
+    await evaluate(`(() => { const button = [...document.querySelectorAll('button')].find((el) => el.textContent.trim() === '恢复预设'); if (button === undefined) return false; button.click(); return true; })()`)
+    await sleep(900)
+    const reset = await readTokens()
+    report('restoring the preset removes the custom layer', reset.brand === '#cba6f7' && reset.customized === false, JSON.stringify(reset))
+
+    const colorShot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true })
+    writeFileSync(output.replace(/\.png$/u, '-colors.png'), Buffer.from(colorShot.data, 'base64'))
+
+    // Leave the scratch/user profile as it was before this verification.
+    await chooseTheme(colorPanel.value)
+    await sleep(500)
+  }
+
   const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true })
   writeFileSync(output, Buffer.from(shot.data, 'base64'))
   console.log(`screenshot: ${output}`)
@@ -341,5 +441,5 @@ try {
   }
 }
 
-console.log(failures.length === 0 ? '\nGUI verified: the global font is live and its Settings row toggles it' : `\n${failures.length} check(s) failed`)
+console.log(failures.length === 0 ? '\nGUI verified: the global font is live, and the theme panel switches presets and applies per-preset custom colors' : `\n${failures.length} check(s) failed`)
 process.exitCode = failures.length === 0 ? 0 : 1
