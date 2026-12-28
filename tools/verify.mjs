@@ -11,11 +11,11 @@
  *   - minimal surface: the bundle injects exactly one <style>, its only
  *     declarations are font families, and no shell component CSS, shadow,
  *     gradient, blur or material rule exists anywhere in the artifact;
- *   - the settings row's inject face: set/get/subscribe, snapshot stability,
+ *   - the plugin settings panel's inject face: set/get/subscribe, snapshot stability,
  *     persistence to localStorage, debounced host-state PUT;
  *   - hydration from the host state file when localStorage is empty;
  *   - the glass/glow residue migration for a session the old build touched;
- *   - rendering the row component tree (fake hooks) without throwing;
+ *   - rendering the plugin settings panel (fake hooks) only for its bundle;
  *   - locale dictionaries (zh/en key parity, font keys present);
  *   - the host half's durable state route round-trip (temp DSH_HOME),
  *     including the write-side drop of legacy glass blocks;
@@ -359,6 +359,7 @@ function makeContext(registrations) {
   const effects = []
   const listeners = new Map()
   const localeRegistrations = []
+  const slotInjections = []
   const theme = {
     preference: 'system',
     overrides: new Map(),
@@ -384,7 +385,10 @@ function makeContext(registrations) {
       },
     },
     slots: {
-      inject: (_name, register) => register(),
+      inject: (name, register) => {
+        slotInjections.push(name)
+        return register()
+      },
       register: (spec, component) => {
         registrations.push({ spec, component })
         return () => {}
@@ -399,7 +403,7 @@ function makeContext(registrations) {
       effects.push(factory())
     },
   }
-  return { ctx, effects, listeners, localeRegistrations }
+  return { ctx, effects, listeners, localeRegistrations, slotInjections }
 }
 
 /** Walk a jsx tree, calling function components so their output is included. */
@@ -527,7 +531,8 @@ report('token layer is !important (beats inline token writes)', /--dsw-font-fami
 report('enforcement layer is a !important universal rule', /\*\S* \{[\s\S]*font-family: [^;]+ !important;/.test(css))
 report('enforcement keeps svg/canvas/pdf text layer native', ['svg', 'canvas', 'iframe', 'textLayer'].every((token) => css.includes(token)))
 report('rules carry the id-level specificity boost', css.includes(':not(#dsh-snowpalacetheme-font)'))
-report('snowpalace skin registration still happens', registrations.length === 1)
+report('the theme registers one plugin-settings contribution', registrations.length === 1 && registrations[0].spec.name === 'plugins.bundle.settings' && registrations[0].spec.id === 'snowpalacetheme')
+report('the contribution waits for the bundle Settings slot, not global Settings', env.slotInjections.length === 1 && env.slotInjections[0] === 'plugins.bundle.settings')
 report('the injected stylesheet declares nothing but font families', ['background', 'border', 'box-shadow', 'opacity', 'filter', 'transform', 'backdrop', 'transition'].every((token) => !css.includes(token)), css.split('\n').filter((line) => line.includes(':')).slice(0, 3).join(' '))
 
 console.log('\n— font delivery channels (desktop-proof)')
@@ -587,8 +592,9 @@ report('no shadow / gradient / blur / filter declaration anywhere', ['box-shadow
 report('the plugin never talks to the npm registry', !bundleSource.includes('registry.npmjs.org') && !bundleSource.includes('check-update') && !bundleSource.includes('dist-tags'))
 report('only the font gate is ever written onto <html>', !bundleSource.includes('dataset.dshGlass') && !bundleSource.includes('dataset.dshGlow'))
 report('the plugin requests nothing but its state route', boot.dom.requests.every((request) => request.url === '/snowpalacetheme/state'), boot.dom.requests.map((request) => request.url).join(', '))
+report('no global Settings contribution remains', !bundleSource.includes('settings.general.item') && !bundleSource.includes('settings.general'))
 
-console.log('\n— settings row inject face')
+console.log('\n— plugin settings inject face')
 const face = registrations[0].spec.inject()
 report('face exposes the font API', ['setFont', 'getFont', 'subscribeFont'].every((key) => typeof face[key] === 'function'))
 report('face keeps the skin API', ['setSkin', 'getSkin', 'subscribeSkin'].every((key) => typeof face[key] === 'function'))
@@ -662,7 +668,7 @@ hydrated.exports.apply(hydratedEnv.ctx)
 await new Promise((resolve) => setImmediate(resolve))
 await new Promise((resolve) => setImmediate(resolve))
 report('host state hydrates the font layer at boot', hydrated.dom.documentElement.dataset.dshFont === 'on' && residentFontCss(hydrated).includes('font-family: "Maple Mono NF", "Maple Mono"'))
-report('host state keeps feeding the row face', hydratedRegistrations[0].spec.inject().getFont().primary === 'Maple Mono NF')
+report('host state keeps feeding the settings panel face', hydratedRegistrations[0].spec.inject().getFont().primary === 'Maple Mono NF')
 report('host state hydrates custom colors into the override layer', hydratedEnv.ctx.theme.overrides.get('snowpalacetheme:colors')?.tokens['--dsw-alias-brand-primary'].dark === '#abcdef')
 
 console.log('\n— legacy residue migration')
@@ -675,11 +681,30 @@ report('legacy html gates are removed', !legacy.dom.documentElement.hasAttribute
 report('legacy localStorage keys are cleared', legacy.dom.storage.getItem('dsh-snowpalacetheme:glass') === null && legacy.dom.storage.getItem('dsh-snowpalacetheme:glow') === null)
 report('the font gate is untouched by the sweep', legacy.dom.documentElement.dataset.dshFont === 'on')
 
-console.log('\n— settings row rendering (eager hooks)')
+console.log('\n— plugin settings rendering (eager hooks)')
 const zh = Object.fromEntries(Object.entries(env.localeRegistrations[0].dictionaries.zh))
 const t = (key) => (Object.hasOwn(zh, key) ? zh[key] : key)
-const tree = collect(jsx(registrations[0].component, { t, ...face }), { texts: [], nodes: [] }, t)
+const snowPalaceBundle = {
+  kind: 'bundle',
+  pkg: {
+    name: 'dsh-snowpalacetheme',
+    version: '0.4.0',
+    installed: true,
+    availability: 'installed',
+    official: false,
+    enabled: true,
+    rows: [{ rowId: 'snowpalacetheme', moduleName: 'dsh-snowpalacetheme', enabled: true }],
+  },
+}
+const renderSettings = (subject) => collect(jsx(registrations[0].component, { t, ...face, subject }), { texts: [], nodes: [] }, t)
+const tree = renderSettings(snowPalaceBundle)
 const texts = tree.texts.join('\n')
+const otherBundle = renderSettings({ ...snowPalaceBundle, pkg: { ...snowPalaceBundle.pkg, name: 'other-theme' } })
+const rowPage = renderSettings({ kind: 'row', pkg: snowPalaceBundle.pkg, row: snowPalaceBundle.pkg.rows[0] })
+const officialItem = renderSettings({ kind: 'item', id: 'other' })
+report('settings render only for the Snow Palace bundle page', texts.includes('Snow Palace 主题') && otherBundle.texts.length === 0 && otherBundle.nodes.length === 0)
+report('row and official-item detail pages receive no Snow Palace settings', rowPage.texts.length === 0 && rowPage.nodes.length === 0 && officialItem.texts.length === 0 && officialItem.nodes.length === 0)
+report('the bucket matches by package and declared Snow Palace row', renderSettings({ ...snowPalaceBundle, pkg: { ...snowPalaceBundle.pkg, rows: [{ rowId: 'other', moduleName: 'other-theme', enabled: true }] } }).texts.length === 0)
 report('row renders the font section title', texts.includes('全局字体'))
 report('row renders the requested families', texts.includes('JetBrains Maple Mono') && texts.includes('Maple Mono'))
 report('row renders the font stack line', texts.includes('字体栈'))

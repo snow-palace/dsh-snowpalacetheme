@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.0 — 2026-12-28
+
+- Move the theme picker, custom-color editor and global-font controls out of
+  DSH's global **Settings → General** into the plugin's own **Settings** tab
+  under **Plugins → Snow Palace themes**. The panel registers in DSH 0.4's
+  `plugins.bundle.settings` slot and renders only for the
+  `dsh-snowpalacetheme` bundle's own detail page.
+- Require DSH `^0.4.0-rc.1` and inject the plugin-manager client instead of
+  the global settings client. Remove the old `settings.general.item`
+  contribution so the plugin no longer adds a row to global Settings.
+- Keep the existing appearance and state formats unchanged: saved presets,
+  per-preset custom colors and global-font settings carry over after the
+  upgrade. The picker, color editor and font preview themselves are unchanged.
+- Extend the lifecycle tests and offline verifier for the new slot,
+  bundle-only gating, and the absence of a global Settings contribution.
+  Update the real-GUI verifier to drive the plugin's own Settings tab.
+
 ## 0.3.1 — 2026-11-29
 
 - Make **Mocha** the preset a fresh profile starts on. The plugin now

@@ -11,8 +11,9 @@
  *     resolves to the JetBrains Maple Mono stack;
  *   - the family really is installed on this machine (canvas metrics vs the
  *     generic baselines), so the page is not silently rendering a fallback;
- *   - the Settings → General row exists, and its switch turns the whole layer
- *     off and back on (computed font follows);
+ *   - Plugins → Snow Palace themes → Settings exposes the global-font switch,
+ *     and that switch turns the whole layer off and back on (computed font
+ *     follows); the picker and per-preset color editor live in the same tab;
  *   - a screenshot is written for the record.
  *
  * Usage: node tools/verify-gui.mjs [--url http://127.0.0.1:19387] [--out shot.png] [--keep-open]
@@ -58,15 +59,24 @@ async function sessionCookie() {
   const home = dshHome()
   const credentials = join(home, '.credentials.yaml')
   if (!existsSync(credentials)) throw new Error(`no credential record at ${credentials}; open the GUI once from a browser instead`)
+  const source = readFileSync(credentials, 'utf8')
   const yamlUrl = [
     join(home, 'profiles', 'node_modules', 'js-yaml', 'index.js'),
     join(home, 'profiles', 'web', 'node_modules', 'js-yaml', 'index.js'),
     join(home, 'profiles', 'desktop', 'node_modules', 'js-yaml', 'index.js'),
   ].find((candidate) => existsSync(candidate))
-  if (yamlUrl === undefined) throw new Error('js-yaml not found under the dsh profile store')
-  const yaml = (await import(pathToFileURL(yamlUrl).href)).default
-  const doc = yaml.load(readFileSync(credentials, 'utf8'))
-  const secret = doc?.records?.['client-connection/browser-session']?.payload?.secret
+  let secret
+  if (yamlUrl !== undefined) {
+    const yaml = (await import(pathToFileURL(yamlUrl).href)).default
+    const doc = yaml.load(source)
+    secret = doc?.records?.['client-connection/browser-session']?.payload?.secret
+  } else {
+    // DSH does not ship js-yaml in every profile layout. This record is a
+    // simple block mapping, so read only the browser-session secret locally
+    // without printing the credential file.
+    const record = source.match(/client-connection\/browser-session:[\s\S]*?payload:\s*\n(?:\s+\w+: [^\n]*\n)*?\s+secret:\s*['"]?([^'"\r\n]+)/u)
+    secret = record?.[1]?.trim()
+  }
   if (typeof secret !== 'string') throw new Error('no browser-session secret in the credential record')
   const decode = (value) => Buffer.from(value.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - (value.length % 4)) % 4), 'base64')
   const encode = (value) => Buffer.from(value).toString('base64').replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/u, '')
@@ -267,25 +277,54 @@ try {
     await sleep(800)
   }
 
-  // Settings → General row: find the switch by its stable aria-label. Opening
-  // the settings surface is the one timing-sensitive step (a first-run overlay
-  // can swallow the click), so it is attempted a few times before reporting.
-  const clickSettings = `(() => {
-    const candidates = [...document.querySelectorAll('button, [role="button"], a, [tabindex]')];
-    const hit = candidates.find((el) => /设置|Settings/.test(el.getAttribute('aria-label') ?? '') || el.textContent.trim() === '设置' || el.textContent.trim() === 'Settings');
-    if (hit === undefined) return 'not-found';
+  // The controls live in the plugin's own Settings tab under Plugins, not in
+  // DSH's global Settings. Open that tab on every fresh page load.
+  const clickPlugins = `(() => {
+    const hit = [...document.querySelectorAll('button, [role="button"], a')].find((el) => ['插件', 'Plugins'].includes((el.textContent ?? '').trim()));
+    if (hit === undefined) return false;
     hit.click();
-    return 'clicked';
+    return true;
   })()`
-  const clickGeneral = `(() => {
-    const hit = [...document.querySelectorAll('button, [role="button"], a, li, [tabindex]')].find((el) => ['通用', 'General'].includes(el.textContent.trim()));
-    if (hit === undefined) return 'not-found';
+  const clickSnowPalace = `(() => {
+    const hit = [...document.querySelectorAll('button, [role="button"], a')].find((el) => ['Snow Palace 主题', 'Snow Palace themes'].includes((el.textContent ?? '').trim()));
+    if (hit === undefined) return false;
     hit.click();
-    return 'clicked';
+    return true;
   })()`
+  const clickPluginSettings = `(() => {
+    const hit = [...document.querySelectorAll('[role="tab"], button')].find((el) => ['设置', 'Settings'].includes((el.textContent ?? '').trim()));
+    if (hit === undefined) return false;
+    hit.click();
+    return true;
+  })()`
+  const actionState = async () => evaluate(`(() => {
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    return {
+      title: document.title,
+      selectedTab: tabs.find((tab) => tab.getAttribute('aria-selected') === 'true' && ['设置', 'Settings'].includes((tab.textContent ?? '').trim()))?.textContent.trim() ?? null,
+      hasSnowPalaceTitle: document.body.innerText.includes('Snow Palace 主题') || document.body.innerText.includes('Snow Palace themes'),
+      hasFontSwitch: [...document.querySelectorAll('[role="switch"]')].some((el) => ['启用全局字体', 'Enable global font'].includes(el.getAttribute('aria-label'))),
+    };
+  })()`)
+  const openThemeSettings = async () => {
+    for (let attempt = 0; attempt < 15; attempt += 1) {
+      await dismissOverlays()
+      await evaluate(clickPlugins)
+      await sleep(500)
+      if (await evaluate(clickSnowPalace)) break
+    }
+    await sleep(700)
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      await evaluate(clickPluginSettings)
+      await sleep(500)
+      const state = await actionState()
+      if (state.hasSnowPalaceTitle && state.hasFontSwitch) return state
+    }
+    return actionState()
+  }
 
   const findSwitch = `(() => {
-    const hit = [...document.querySelectorAll('[role="switch"]')].find((el) => el.getAttribute('aria-label') === '启用全局字体');
+    const hit = [...document.querySelectorAll('[role="switch"]')].find((el) => ['启用全局字体', 'Enable global font'].includes(el.getAttribute('aria-label')));
     if (hit === undefined) return null;
     hit.scrollIntoView({ block: 'center' });
     const block = hit.parentElement?.parentElement ?? hit;
@@ -297,28 +336,22 @@ try {
     };
   })()`
 
-  let openSettings = 'not-attempted'
+  let openSettings = null
   let switchState = null
   for (let attempt = 0; attempt < 4 && switchState === null; attempt += 1) {
     if (attempt > 0) {
       await dismissOverlays()
       await sleep(700)
     }
-    openSettings = await evaluate(clickSettings)
-    await sleep(2500)
+    openSettings = await openThemeSettings()
     switchState = await evaluate(findSwitch)
-    if (switchState === null) {
-      await evaluate(clickGeneral)
-      await sleep(1500)
-      switchState = await evaluate(findSwitch)
-    }
   }
-  report('the Settings row exposes the global-font switch', switchState !== null, `settings trigger=${openSettings} state=${JSON.stringify(switchState)}`)
-  report('the row reports the layer as on', switchState !== null && switchState.checked === 'true')
+  report('the Snow Palace plugin Settings tab exposes the global-font switch', switchState !== null && ['设置', 'Settings'].includes(openSettings?.selectedTab), `page=${JSON.stringify(openSettings)} state=${JSON.stringify(switchState)}`)
+  report('the plugin Settings page reports the layer as on', switchState !== null && switchState.checked === 'true')
   const rowText = switchState === null ? '' : String(switchState.text)
-  report('the row renders the requested families', rowText.includes('JetBrains Maple Mono') && rowText.includes('Maple Mono'))
-  report('the row names the family the fallback chain actually hits', switchState !== null && switchState.hint === true && switchState.alias === true, rowText.slice(-200))
-  report('the row no longer offers the glow / glass / update sections', switchState !== null && ['粉彩光效', '玻璃拟态', '磨砂', '检查更新'].every((label) => !rowText.includes(label)), rowText.slice(-160))
+  report('the plugin Settings tab renders the requested families', rowText.includes('JetBrains Maple Mono') && rowText.includes('Maple Mono'))
+  report('the plugin Settings tab names the family the fallback chain actually hits', switchState !== null && switchState.hint === true && switchState.alias === true, rowText.slice(-200))
+  report('the plugin Settings tab no longer offers the glow / glass / update sections', switchState !== null && ['粉彩光效', '玻璃拟态', '磨砂', '检查更新'].every((label) => !rowText.includes(label)), rowText.slice(-160))
 
   if (switchState !== null) {
     await evaluate(`(() => { [...document.querySelectorAll('[role="switch"]')].find((el) => el.getAttribute('aria-label') === '启用全局字体').click(); return true; })()`)
@@ -349,7 +382,7 @@ try {
   })()`
   const colorPanel = await evaluate(findColorPanel)
   const colorPanelReady = colorPanel.found === true && colorPanel.colorInputs === 3 && colorPanel.hexInputs === 3
-  report('the settings row exposes the preset selector and color editor', colorPanel.found === true && (colorPanelReady || String(colorPanel.text).includes('选择一个 Snow Palace 预设后即可单独调色')), JSON.stringify(colorPanel).slice(0, 300))
+  report('the plugin Settings tab exposes the preset selector and color editor', colorPanel.found === true && (colorPanelReady || String(colorPanel.text).includes('选择一个 Snow Palace 预设后即可单独调色')), JSON.stringify(colorPanel).slice(0, 300))
 
   const chooseTheme = (id) => evaluate(`(() => {
     const sel = [...document.querySelectorAll('select')].find((el) => el.getAttribute('aria-label') === '选择 Snow Palace 主题');
@@ -449,10 +482,7 @@ try {
     }
     await sleep(1500)
     await dismissOverlays()
-    await evaluate(clickSettings)
-    await sleep(2000)
-    await evaluate(clickGeneral)
-    await sleep(1000)
+    await openThemeSettings()
     const afterReload = await evaluate(findColorPanel)
     report('an explicit Default survives a reload instead of reverting to Mocha', afterReload.found === true && afterReload.value === '', JSON.stringify(afterReload).slice(0, 200))
 
@@ -473,5 +503,5 @@ try {
   }
 }
 
-console.log(failures.length === 0 ? '\nGUI verified: the global font is live, and the theme panel switches presets and applies per-preset custom colors' : `\n${failures.length} check(s) failed`)
+console.log(failures.length === 0 ? '\nGUI verified: the plugin Settings tab owns the theme and font controls, the global font is live, and the theme panel switches presets and applies per-preset custom colors' : `\n${failures.length} check(s) failed`)
 process.exitCode = failures.length === 0 ? 0 : 1

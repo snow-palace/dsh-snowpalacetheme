@@ -48,10 +48,11 @@
 色粉彩盘；Dracula 两套取自官方
 [Dracula 规范](https://draculatheme.com/spec)，其中 **Dracula 亮色**就是
 Dracula 官方的 Alucard 浅色盘。插件本身独立命名，后续会在这里继续增加新的
-配色方案。配色切换与内置浅色 / 深色 / 跟随系统平级，位于 **设置 → 通用**。
-全新配置默认选中 **Mocha**，正文颜色提到截图里的 `#F8F8F2`（背景
-`#1E1E2E`、强调色 `#CBA6F7` 仍是 Catppuccin 原值）。选择自动保存、重启
-自动恢复；切回**默认**即逐像素还原内置外观。
+配色方案。主题选择、自定义调色和全局字体统一放在插件自己的**设置**页：
+打开 **插件 → Snow Palace 主题 → 设置** 即可调整。全新配置默认选中
+**Mocha**，正文颜色提到截图里的 `#F8F8F2`（背景 `#1E1E2E`、强调色
+`#CBA6F7` 仍是 Catppuccin 原值）。选择自动保存、重启自动恢复；切回
+**默认**即逐像素还原内置外观。
 
 ## 特性
 
@@ -119,6 +120,9 @@ token。
 ## 安装
 
 > 📦 本包从 GitHub 仓库分发，未发布到 npm，请使用 `github:` 形式安装。
+>
+> 🧩 0.4.0 使用 DSH 的插件设置接口，要求 DSH `0.4.0-rc.1` 或兼容的更高
+> 0.4.x 版本。
 
 从 GitHub 安装（推荐——始终最新）：
 
@@ -132,7 +136,7 @@ dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme
 需要可复现的版本时固定 tag 或 commit：
 
 ```sh
-dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.3.1
+dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.4.0
 ```
 
 DSH Desktop 用户装到桌面 profile：
@@ -164,14 +168,17 @@ dsh plugin --profile tui add github:snow-palace/dsh-snowpalacetheme
 
 ## 使用
 
-打开 Web UI，进入 **设置 → 通用**，在 Snow Palace 一行里选六套初始配色之一
-（或选**默认**跟随内置外观）。全新配置自动选中 **Mocha**；选择按浏览器和
-`$DSH_HOME` 状态文件双重保存，重启、DSH Desktop 换端口都不丢。已有配置
-保留自己保存的预设，显式选过的**默认**也不会在下次启动被重新换成 Mocha。
+打开 Web UI，进入 **插件 → Snow Palace 主题 → 设置**，在设置页里选六套初始
+配色之一（或选**默认**跟随内置外观）。主题选择、自定义颜色和全局字体都已
+迁到这个插件自己的设置页，不再占用 DSH 的全局设置。全新配置自动选中
+**Mocha**；选择按浏览器和 `$DSH_HOME` 状态文件双重保存，重启、DSH Desktop
+换端口都不丢。升级后已有配置会保留保存的预设、自定义颜色和字体选择，
+显式选过的**默认**也不会在下次启动被重新换成 Mocha。
 
 ## 自定义颜色
 
-预设选择器下方是仿 Codex 主题面板的紧凑颜色编辑器，直接微调当前预设：
+在同一设置页中，预设选择器下方是仿 Codex 主题面板的紧凑颜色编辑器，直接
+微调当前预设：
 
 <img src="assets/panel-colors.webp" width="100%" alt="Snow Palace 自定义颜色面板：预设选择器、强调色/背景/前景三行以及 WCAG 对比度读数"/>
 
@@ -199,9 +206,9 @@ dsh plugin --profile tui add github:snow-palace/dsh-snowpalacetheme
 
 ## 全局字体
 
-同一行 **设置 → 通用** 里还有 **全局字体** 区块：它把一条可编辑的字体栈
-应用到界面里的所有文字——外壳、菜单、Markdown 和代码——取代原本
-系统无衬线、代码字体和品牌字的混合。
+同一个插件设置页里还有 **全局字体** 区块：它把一条可编辑的字体栈应用到
+界面里的所有文字——外壳、菜单、Markdown 和代码——取代原本系统无衬线、
+代码字体和品牌字的混合。
 
 | 字段 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -250,10 +257,12 @@ SVG、canvas、图片、视频、iframe 和 pdf.js 的文字层保留自己的�
 
 ## 常见问题
 
-**Q：装了插件，但设置里看不到主题？**
+**Q：装了插件，但找不到主题设置？**
 
 确认装进了 `dsh web` 实际运行的 profile（上面用的是 `--profile web`），
-装完重启 `dsh web`。
+装完重启 `dsh web`。0.3.x 的控件在 **设置 → 通用**；0.4.0 及以后迁到
+**插件 → Snow Palace 主题 → 设置**，并要求 DSH `0.4.0-rc.1` 或兼容的更高
+0.4.x 版本。升级后如果插件页仍显示旧的 0.3.x bundle，按 **Ctrl+R** 刷新。
 
 **Q：选择是怎么记住的？**
 
@@ -267,18 +276,19 @@ SVG、canvas、图片、视频、iframe 和 pdf.js 的文字层保留自己的�
 用新的发行标签覆盖旧版本（插件没有发布到包仓库）：
 
 ```sh
-dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.3.1
+dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.4.0
 ```
 
 然后重启 `dsh web`。这条命令会更新 profile 里的依赖和 lockfile；已保存的
 预设、自定义颜色和字体选择都会保留。如果你是在 checkout 里运行，改成
-`git pull` 后重启即可。插件本身不发网络请求，所以没有应用内更新按钮。
+`git pull` 后重启即可。这个从 GitHub 分发的插件自身不发起更新请求；更新时
+重新执行上面的发行标签命令即可，没有应用内更新按钮。
 
 **Q：配色生效了，但字体没变。**
 
-先看设置行里的**本机检测**徽章：如果主字体显示*未检测到*，说明这台机器
-没有注册这个字体族——换一个已注册的名字（Windows 的 Maple Mono 安装包
-注册的是 `Maple Mono Normal NF CN`，裸 `Maple Mono` 往往不存在）。
+先看插件设置页里的**本机检测**徽章：如果主字体显示*未检测到*，说明这台
+机器没有注册这个字体族——换一个已注册的名字（Windows 的 Maple Mono
+安装包注册的是 `Maple Mono Normal NF CN`，裸 `Maple Mono` 往往不存在）。
 
 如果主字体确实装了还是没变化，窗口多半还在跑旧的插件 bundle：bundle 只在
 页面加载时拉取，**按一次 Ctrl+R**（会话和历史都会保留）。DSH Desktop 窗口
@@ -321,12 +331,12 @@ node tools/verify-gui.mjs  # 真实 GUI：无头 Edge + 实时会话 cookie
 启动、每条字体投递通道（构造样式表、内联 token、主题重写 watcher、
 shadow root 扫描、拒绝内联样式的外壳）、产物级“最小表面”检查
 （只允许字体声明，任何地方不得出现 shadow / gradient / blur）、inject 面、
-持久化、宿主状态水合、旧残留清扫、设置行组件树和宿主路由往返。
-`tests/client.test.mjs` 覆盖主题选择生命周期：保存的配色在设置重载后存活、
-显式外观选择压过保存的配色、第三方主题交接、延迟的持久化水合。
-`tools/verify-gui.mjs` 驱动运行中的 GUI，读取真实 UI 节点的计算字体，
-用 canvas 度量检查安装状态，并切换设置行开关。两个验证器都不碰 npm，
-除本地 GUI 外不访问网络。
+持久化、宿主状态水合、旧残留清扫、插件设置组件树及其仅对本插件显示的过滤、
+宿主路由往返。`tests/client.test.mjs` 覆盖主题选择生命周期：保存的配色在
+设置重载后存活、显式外观选择压过保存的配色、第三方主题交接、延迟的持久化
+水合。`tools/verify-gui.mjs` 驱动运行中的 GUI，打开 Snow Palace 插件自己的
+设置页，读取真实 UI 节点的计算字体，用 canvas 度量检查安装状态，并切换
+全局字体开关。两个验证器都不碰 npm，除本地 GUI 外不访问网络。
 
 DSH Desktop 窗口无法附加调试器，所以字体层每次应用也会把自己的状态
 （开关、样式表、内联 token、计算出的字体族、安装探针）写到

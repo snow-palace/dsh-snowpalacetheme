@@ -90,6 +90,8 @@ function boot(saved = null, builtin = 'system', durableState = Promise.resolve({
   const elements = new Set()
   let nextTimer = 0
   let row
+  let requestedSlot
+  const registrations = []
   const makeElement = () => ({
     dataset: {},
     style: { setProperty() {}, removeProperty() {}, getPropertyValue: () => '', getPropertyPriority: () => '' },
@@ -133,8 +135,15 @@ function boot(saved = null, builtin = 'system', durableState = Promise.resolve({
     effect: (effect) => { const dispose = effect(); if (dispose) disposers.push(dispose) },
     locale: { register: () => () => {} },
     slots: {
-      inject: (_slot, callback) => callback(),
-      register: (definition, component) => { row = { props: definition.inject(), component }; return () => {} },
+      inject: (slot, callback) => {
+        requestedSlot = slot
+        return callback()
+      },
+      register: (definition, component) => {
+        row = { props: definition.inject(), component }
+        registrations.push({ definition, component })
+        return () => {}
+      },
     },
   }
   const hostState = {
@@ -159,7 +168,7 @@ function boot(saved = null, builtin = 'system', durableState = Promise.resolve({
     assert.fail('theme restoration did not settle')
   }
   return {
-    plugin, ctx, storage, row, settle, originalSetTheme,
+    plugin, ctx, storage, row, registrations, requestedSlot, settle, originalSetTheme,
     reload(preference) { hostState.preference = preference; ctx.theme.adopt(); settle() },
     dispose() { for (const dispose of disposers.reverse()) dispose() },
   }
@@ -173,11 +182,46 @@ test('client boots without the removed dsh-client-runtime module (#3)', () => {
   app.dispose()
 })
 
-test('manifest requests the current renderer and settings providers (#3)', () => {
+test('manifest requests the current renderer and plugin manager providers', () => {
   assert.deepEqual(pkg.dsh.client.inject, [
     '@deepseek-ai/dsh-client-ui-renderer', '@deepseek-ai/dsh-client-locale',
-    '@deepseek-ai/dsh-client-ui-theme', '@deepseek-ai/dsh-client-ui-settings',
+    '@deepseek-ai/dsh-client-ui-theme', '@deepseek-ai/dsh-client-ui-plugin-manager',
   ])
+  assert.equal(pkg.engines.dsh, '^0.4.0-rc.1')
+})
+
+test('settings register in the plugin own Settings tab, not global Settings', () => {
+  const app = boot()
+  assert.equal(app.registrations.length, 1)
+  assert.equal(app.requestedSlot, 'plugins.bundle.settings')
+  assert.equal(app.registrations[0].definition.name, 'plugins.bundle.settings')
+  assert.equal(app.registrations[0].definition.id, 'snowpalacetheme')
+  assert.equal(app.registrations[0].definition.locale, 'settings.snowpalacetheme')
+  app.dispose()
+})
+
+test('bundle settings render only for the Snow Palace bundle', () => {
+  const app = boot()
+  const snowPalace = {
+    kind: 'bundle',
+    pkg: {
+      name: 'dsh-snowpalacetheme',
+      version: '0.4.0',
+      installed: true,
+      availability: 'installed',
+      official: false,
+      enabled: true,
+      rows: [{ rowId: 'snowpalacetheme', moduleName: 'dsh-snowpalacetheme', enabled: true }],
+    },
+  }
+  const render = (subject) => app.row.component({ t: (key) => key, ...app.row.props, subject })
+  assert.notEqual(render(snowPalace), null, 'the Snow Palace bundle page receives the settings panel')
+  assert.equal(render({ ...snowPalace, pkg: { ...snowPalace.pkg, name: 'other-theme' } }), null)
+  assert.equal(render({ kind: 'bundle', pkg: { ...snowPalace.pkg, rows: [{ rowId: 'other', moduleName: 'other-theme', enabled: true }] } }), null)
+  assert.equal(render({ kind: 'row', pkg: snowPalace.pkg, row: snowPalace.pkg.rows[0] }), null)
+  assert.equal(render({ kind: 'item', id: 'other' }), null)
+  assert.equal(render(undefined), null)
+  app.dispose()
 })
 
 test('shipped bundle and theme JSONs match the template', () => {
@@ -380,4 +424,3 @@ test('teardown restores the original theme setter', () => {
   app.dispose()
   assert.equal(app.ctx.theme.setTheme, app.originalSetTheme)
 })
-

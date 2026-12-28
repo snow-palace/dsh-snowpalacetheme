@@ -1,7 +1,7 @@
 {
   "name": "dsh-snowpalacetheme",
-  "version": "0.3.1",
-  "description": "❄️ Snow Palace theme for DeepSeek Harness: six starter themes (Latte, Frappé, Macchiato, Mocha, Dracula, Dracula Light) registered into the built-in theme runtime, Mocha selected for fresh profiles with #F8F8F2 primary text, per-preset accent/background/foreground customization, plus a global font layer (JetBrains Maple Mono, falling back to Maple Mono). Colors and fonts only — the built-in design is never restyled",
+  "version": "0.4.0",
+  "description": "❄️ Snow Palace theme for DeepSeek Harness: six starter themes (Latte, Frappé, Macchiato, Mocha, Dracula, Dracula Light) registered into the built-in theme runtime and configured from the plugin's own Settings tab, with Mocha selected for fresh profiles with #F8F8F2 primary text, per-preset accent/background/foreground customization, plus a global font layer (JetBrains Maple Mono, falling back to Maple Mono). Colors and fonts only — the built-in design is never restyled",
   "license": "MIT",
   "author": "snow-palace",
   "contributors": [
@@ -66,14 +66,14 @@
         "@deepseek-ai/dsh-client-ui-renderer",
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-theme",
-        "@deepseek-ai/dsh-client-ui-settings"
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
       ],
       "platform": "web",
       "immediately": true
     }
   },
   "engines": {
-    "dsh": ">=0.1.2"
+    "dsh": "^0.4.0-rc.1"
   },
   "scripts": {
     "generate": "node scripts/gen-themes.mjs",

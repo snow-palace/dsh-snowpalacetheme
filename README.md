@@ -51,12 +51,13 @@ The first four starters are built from the official
 Dracula pair uses the official
 [Dracula specification](https://draculatheme.com/spec) colors, with **Dracula
 Light** being Dracula's Alucard light palette. The plugin itself is independent
-and is where Snow Palace will keep growing new color schemes. The palette
-picker sits on the same level as the built-in light / dark / system choices,
-in **Settings → General**. A fresh profile starts on **Mocha**, with its
-primary text lifted to the Codex-style `#F8F8F2`; the choice is saved
-automatically and restored on restart, and switching back to **Default**
-restores the built-in appearance pixel-perfectly.
+and is where Snow Palace will keep growing new color schemes. The theme
+picker, custom-color editor and global-font controls live together in the
+plugin's own **Settings** tab: open **Plugins → Snow Palace themes → Settings**.
+A fresh profile starts on **Mocha**, with its primary text lifted to the
+Codex-style `#F8F8F2`; the choice is saved automatically and restored on
+restart, and switching back to **Default** restores the built-in appearance
+pixel-perfectly.
 
 ## Features
 
@@ -136,6 +137,9 @@ composite; each palette below in full):
 
 > 📦 The package is distributed from this GitHub repository. It is not
 > published to npm, so use a `github:` spec.
+>
+> 🧩 Version 0.4.0 uses DSH's bundle-settings slot and requires DSH
+> `0.4.0-rc.1` or a later compatible 0.4.x release.
 
 From GitHub (recommended — always the latest):
 
@@ -150,7 +154,7 @@ dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme
 Pin a release or commit when you want a reproducible install:
 
 ```sh
-dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.3.1
+dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.4.0
 ```
 
 For DSH Desktop, target the desktop profile:
@@ -183,17 +187,21 @@ Then pick a theme inside the TUI: `/theme snowpalace-mocha`, or
 
 ## Usage
 
-Open the web UI, go to **Settings → General**, and pick one of the six
-starter palettes (or **Default** to follow the built-in appearance). A fresh
-profile starts on **Mocha**; the choice is saved per browser and in the
-profile's state file, so it survives restarts and DSH Desktop's changing port.
-Existing profiles keep their saved preset, and an explicit **Default** stays
-Default instead of being replaced by the default preset on the next start.
+Open the web UI, go to **Plugins → Snow Palace themes → Settings**, and pick
+one of the six starter palettes (or **Default** to follow the built-in
+appearance). The theme selector, custom colors and global font now live on
+this plugin page rather than in DSH's global Settings. A fresh profile starts
+on **Mocha**; the choice is saved per browser and in the profile's state file,
+so it survives restarts and DSH Desktop's changing port. Existing profiles
+keep their saved preset, custom colors and font choice after upgrading, and an
+explicit **Default** stays Default instead of being replaced by the default
+preset on the next start.
 
 ## Custom colors
 
-The row below the preset selector is a compact color editor modeled on the
-Codex theme panel. It edits the selected preset in place:
+In the same Settings tab, the section below the preset selector is a compact
+color editor modeled on the Codex theme panel. It edits the selected preset
+in place:
 
 <img src="assets/panel-colors.webp" width="100%" alt="Snow Palace custom color panel: preset selector, accent/background/foreground rows and a WCAG contrast readout"/>
 
@@ -227,8 +235,8 @@ choice is yours. Custom colors live in localStorage and in the same
 
 ## Global font
 
-The same **Settings → General** row carries a **Global font** block: it puts
-one editable family stack on every piece of text in the UI — chrome, menus,
+The same plugin Settings tab carries a **Global font** block: it puts one
+editable family stack on every piece of text in the UI — chrome, menus,
 markdown and code as well — instead of the shipped mix of system sans, the
 code stack and the brand face.
 
@@ -289,10 +297,14 @@ plus the `$DSH_HOME` state file).
 
 ## FAQ
 
-**Q: I installed the plugin but don't see the themes in Settings.**
+**Q: I installed the plugin but don't see the theme controls.**
 
 Make sure the profile you installed into is the one `dsh web` runs
-(`--profile web` above), and restart `dsh web` after installing.
+(`--profile web` above), and restart `dsh web` after installing. Version 0.3.x
+shows its controls in **Settings → General**; version 0.4.0 and newer move
+them to **Plugins → Snow Palace themes → Settings** and require DSH
+`0.4.0-rc.1` or a later compatible 0.4.x release. Refresh with **Ctrl+R** if
+the plugin page still shows the old 0.3.x bundle after you upgrade.
 
 **Q: How is my choice remembered?**
 
@@ -309,19 +321,20 @@ Install the new release tag over the old one (the plugin is not published on a
 package registry):
 
 ```sh
-dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.3.1
+dsh plugin --profile web add github:snow-palace/dsh-snowpalacetheme#v0.4.0
 ```
 
 Then restart `dsh web`. The command updates the profile's dependency and
 lockfile; your saved preset, custom colors and font choice remain in place.
-If you run the repo from a checkout, `git pull` and restart instead. The
-plugin itself makes no network requests, so there is no in-app update button.
+If you run the repo from a checkout, `git pull` and restart instead. This
+GitHub-distributed plugin makes no update requests of its own; update it by
+running the release command above, not from an in-app update button.
 
 **Q: The palette works but the font did not change.**
 
-Read the **Local check** badges in the Settings row first: if the primary name
-shows *not detected*, this machine does not register that family — type one it
-does (on Windows the Maple Mono package registers
+Read the **Local check** badges in the plugin's Settings tab first: if the
+primary name shows *not detected*, this machine does not register that family —
+type one it does (on Windows the Maple Mono package registers
 `Maple Mono Normal NF CN`; the bare `Maple Mono` often does not exist).
 
 If the primary really is installed and still nothing changes, the window is
@@ -372,14 +385,15 @@ cordis context — boot, every font delivery channel (constructed sheet, inline
 tokens, the presenter-rewrite watcher, the shadow-root sweep, a shell that
 refuses inline styles), the artifact-level "minimal surface" checks (font-only
 declarations, no shadow/gradient/blur anywhere), the inject face, persistence,
-host-state hydration, the legacy residue sweep, the row's component tree and
-the host route round-trip. `tests/client.test.mjs` covers the theme-selection
-lifecycle: saved-scheme survival across settings reloads, explicit Appearance
-choices winning over a saved scheme, third-party theme handoff, and delayed
-durable hydration. `tools/verify-gui.mjs` drives the running GUI, reads the
-computed font of real UI nodes, checks the installed face with canvas metrics,
-and toggles the Settings row switch. Neither verifier touches npm, and neither
-one talks to the network beyond the local GUI.
+host-state hydration, the legacy residue sweep, the plugin-settings component
+tree and its bundle-only gating, and the host route round-trip.
+`tests/client.test.mjs` covers the theme-selection lifecycle: saved-scheme
+survival across settings reloads, explicit Appearance choices winning over a
+saved scheme, third-party theme handoff, and delayed durable hydration.
+`tools/verify-gui.mjs` drives the running GUI, opens the Snow Palace bundle's
+Settings tab, reads the computed font of real UI nodes, checks the installed
+face with canvas metrics, and toggles its global-font switch. Neither verifier
+touches npm, and neither one talks to the network beyond the local GUI.
 
 Inside DSH Desktop the window cannot be attached to a debugger, so the layer
 also reports its own view of itself (gate, sheet, inline tokens, computed
